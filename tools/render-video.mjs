@@ -26,9 +26,10 @@ fs.mkdirSync(dir, { recursive: true });
 const b = await chromium.launch({
   executablePath: process.env.CHROME_PATH || undefined,
   channel: process.env.CHROME_PATH ? undefined : "chrome",
-  args: SOFTWARE
+  // CHROME_ARGS (séparés par des espaces) remplace les options GPU, ex. sur Colab ; --no-sandbox quand on est root.
+  args: [...(process.getuid?.() === 0 ? ["--no-sandbox"] : []), ...(process.env.CHROME_ARGS ? process.env.CHROME_ARGS.split(" ") : SOFTWARE
     ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
-    : ["--enable-unsafe-webgpu", "--enable-features=Vulkan", "--use-angle=vulkan", "--ignore-gpu-blocklist", "--enable-gpu-rasterization"],
+    : ["--enable-unsafe-webgpu", "--enable-features=Vulkan", "--use-angle=vulkan", "--ignore-gpu-blocklist", "--enable-gpu-rasterization"])],
 });
 const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
 p.on("pageerror", (e) => console.log("pageerror:", e.message));
