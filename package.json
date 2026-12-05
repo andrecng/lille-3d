@@ -12,7 +12,8 @@
     "test:flow": "node tools/flow-test.mjs",
     "bake": "node tools/bake-osm.mjs",
     "bench": "node tools/bench.mjs",
-    "video": "node tools/render-video.mjs"
+    "video": "node tools/render-video.mjs",
+    "prebuild": "node tools/bake-osm.mjs || echo 'ville hors ligne : t\u00e9l\u00e9chargement incomplet, la d\u00e9mo retombe sur OSM en direct'"
   },
   "dependencies": {
     "qrcode": "^1.5.4",
