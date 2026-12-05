@@ -129,8 +129,8 @@ function drawRealisticFacade(ctx, w, h, palette) {
   }
 }
 
-export function createCityMaterials({ noiseTexture } = {}) {
-  const facade = createFacadeMaterial({ noiseTexture });
+export function createCityMaterials({ noiseTexture, interiors = true } = {}) {
+  const facade = createFacadeMaterial({ noiseTexture, interiors });
   const facadeMat = facade.material;
   // Shared bump map (recessed windows + protruding ledges)
   const facadeBump = makeCanvasTexture(

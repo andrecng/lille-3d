@@ -49,29 +49,38 @@ export const TIME_STOPS = [
  * Picture chain. GTAO darkens the feet of walls, street canyons and window reveals: the contact shadow that
  * makes a city read as solid. Then bloom on HDR light only, ACES, and a gentle grade.
  */
-export function createLillePost({ renderer, scene, camera }) {
+export function createLillePost({ renderer, scene, camera, ao: useAo = true, bloom: useBloom = true }) {
   const pipeline = new THREE.RenderPipeline(renderer);
   const scenePass = pass(scene, camera);
   const color = scenePass.getTextureNode("output");
   const depth = scenePass.getTextureNode("depth");
 
-  const aoPass = ao(depth, null, camera);
-  aoPass.resolutionScale = 0.5;
-  aoPass.radius.value = 1.6;
-  aoPass.thickness.value = 1.2;
-  aoPass.distanceExponent.value = 1.4;
-  aoPass.scale.value = 1.15;
+  // Phones skip the ambient occlusion and the bloom: the two most expensive passes.
+  let aoPass = null;
   const aoStrength = uniform(0.9);
-  const occlusion = mix(float(1), aoPass.getTextureNode().r, aoStrength);
-  const shaded = vec4(color.rgb.mul(occlusion), color.a);
+  let shaded = color;
+  if (useAo) {
+    aoPass = ao(depth, null, camera);
+    aoPass.resolutionScale = 0.5;
+    aoPass.radius.value = 1.6;
+    aoPass.thickness.value = 1.2;
+    aoPass.distanceExponent.value = 1.4;
+    aoPass.scale.value = 1.15;
+    aoPass.samples.value = 12;
+    const occlusion = mix(float(1), aoPass.getTextureNode().r, aoStrength);
+    shaded = vec4(color.rgb.mul(occlusion), color.a);
+  }
 
-  const glow = bloom(shaded, 0.18, 0.5, 1.4);
-  const cap = uniform(30);
-  glow.highPassFn = ({ input, threshold, smoothWidth }) => {
-    const v = luminance(input.rgb);
-    const keep = min(float(1), cap.div(max(v, 1e-4)));
-    return mix(vec4(0), vec4(input.rgb.mul(keep), input.a), smoothstep(threshold, threshold.add(smoothWidth), v));
-  };
+  let glow = null;
+  if (useBloom) {
+    glow = bloom(shaded, 0.18, 0.5, 1.4);
+    const cap = uniform(30);
+    glow.highPassFn = ({ input, threshold, smoothWidth }) => {
+      const v = luminance(input.rgb);
+      const keep = min(float(1), cap.div(max(v, 1e-4)));
+      return mix(vec4(0), vec4(input.rgb.mul(keep), input.a), smoothstep(threshold, threshold.add(smoothWidth), v));
+    };
+  }
 
   const grade = {
     saturation: uniform(1.02),
@@ -79,7 +88,7 @@ export function createLillePost({ renderer, scene, camera }) {
     lift: uniform(new THREE.Vector3(0.004, 0.007, 0.014)),
     gain: uniform(new THREE.Vector3(1.02, 1.0, 0.975)),
   };
-  const mapped = renderOutput(shaded.add(glow));
+  const mapped = renderOutput(glow ? shaded.add(glow) : shaded);
   const graded = Fn(() => {
     const c = mapped.rgb.toVar();
     const shadows = pow(float(1).sub(luminance(c)).clamp(0, 1), 2);

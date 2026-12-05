@@ -416,7 +416,15 @@ function buildKerbs(pointsXZ, width, yRoad, nearJunction) {
   return geo;
 }
 
-export function buildChunkMesh(osmData, materials, claimIds = null) {
+// Built a slice at a time: after `budgetMs` of work it hands the frame back to the renderer, so streaming a new
+// part of the city never freezes the game.
+export async function buildChunkMesh(osmData, materials, claimIds = null, budgetMs = 6) {
+  let sliceStart = performance.now();
+  const breathe = async () => {
+    if (performance.now() - sliceStart < budgetMs) return;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    sliceStart = performance.now();
+  };
   const group = new THREE.Group();
   const colliders = [];
   const minimapBuildings = [];
@@ -462,6 +470,7 @@ export function buildChunkMesh(osmData, materials, claimIds = null) {
   volumes.push(...partVols);
 
   for (const v of volumes) {
+    await breathe();
     const b = v.src;
     // Ways and multipolygons overlap between chunks: build each one once.
     if (claimIds) {
@@ -539,6 +548,7 @@ export function buildChunkMesh(osmData, materials, claimIds = null) {
   const bollardPositions = [];
 
   for (let ri = 0; ri < osmData.roads.length; ri++) {
+    if (ri % 8 === 0) await breathe();
     const r = osmData.roads[ri];
     const ptsXZ = roadPts[ri];
     const hw = r.tags.highway;
@@ -686,6 +696,13 @@ export function buildChunkMesh(osmData, materials, claimIds = null) {
     const geo = buildFlatPolygon(ptsXZ, basin ? 0.34 : 0.06);
     if (geo) waterGeos.push(geo);
     if (basin) {
+      // the basin blocks walkers and cars like a wall
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (const p of ptsXZ) {
+        minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+        minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z);
+      }
+      colliders.push({ minX, maxX, minZ, maxZ, pts: ptsXZ });
       const rim = buildWallBand(ptsXZ, 0, 0.45, 1, 1);
       if (rim) kerbs.push(rim);
       const lip = buildKerbs([...ptsXZ, ptsXZ[0]], 0, 0.3, () => false);
@@ -693,6 +710,7 @@ export function buildChunkMesh(osmData, materials, claimIds = null) {
     }
   }
 
+  await breathe();
   const addMerged = (geos, mat, castShadow = false, receiveShadow = true) => {
     const merged = safeMerge(geos);
     if (!merged) return;

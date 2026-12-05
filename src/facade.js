@@ -32,7 +32,7 @@ const FLOOR = 3.1; // upper storeys
 const REVEAL = 0.16; // depth of a window reveal
 const ROOM = 4.2; // depth of the rooms behind
 
-export function createFacadeMaterial({ noiseTexture }) {
+export function createFacadeMaterial({ noiseTexture, interiors = true }) {
   const lamps = uniform(0);
   const seed = attribute("aSeed", "float");
   const eave = attribute("aEave", "float");
@@ -85,8 +85,9 @@ export function createFacadeMaterial({ noiseTexture }) {
 
   const surf = openings(u, v);
   // the glass at the back of the reveal
-  const gu = u.sub(vt.div(vn).mul(REVEAL));
-  const gv = v.sub(vb.div(vn).mul(REVEAL));
+  // Without interiors (phones) the glass sits flush: no parallax, a plain dim room colour.
+  const gu = interiors ? u.sub(vt.div(vn).mul(REVEAL)) : u;
+  const gv = interiors ? v.sub(vb.div(vn).mul(REVEAL)) : v;
   const back = openings(gu, gv);
   const seeGlass = surf.any.mul(back.any);
   const seeReveal = surf.any.mul(back.any.oneMinus());
@@ -186,7 +187,7 @@ export function createFacadeMaterial({ noiseTexture }) {
   // Light from inside: dim daylight rooms, lit rooms at night.
   const dayIn = lamps.oneMinus().mul(0.16).add(0.015);
   const nightIn = lamps.mul(lit).mul(1.5);
-  const interior = mix(room, shopRoom, back.shopWin);
+  const interior = interiors ? mix(room, shopRoom, back.shopWin) : mix(lin(0x6b6158), lin(0xcdb995), back.shopWin);
   const warm = vec3(1.0, 0.78, 0.52);
   const inLight = interior.mul(dayIn).add(interior.mul(warm).mul(nightIn));
   const throughCurtain = mix(float(1), float(0.45), curtained);

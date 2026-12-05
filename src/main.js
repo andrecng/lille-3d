@@ -10,12 +10,14 @@ import {
 import { createCityMaterials } from "./textures.js";
 import { fetchChunkOsm } from "./osm.js";
 import { buildChunkMesh, disposeChunkGroup, roofsReady } from "./chunkBuilder.js";
-import { createRenderer, pixelRatioFor } from "./lib/renderer.js";
+import { createRenderer } from "./lib/renderer.js";
 import { createAtmosphere } from "./lib/atmosphere.js";
 import { createLighting } from "./lib/lighting.js";
 import { createTimeOfDay } from "./lib/timeofday.js";
 import { createNoiseTextures } from "./lib/noise-textures.js";
 import { LILLE_KEYS, TIME_STOPS, createLillePost } from "./look.js";
+import { pickQuality, createDynamicResolution } from "./quality.js";
+import { createTouchControls } from "./touch.js";
 import { createCarMesh, createCharacterMesh } from "./entities.js";
 import { resolveBuildingCollisions, resolveCameraWallCollision } from "./collision.js";
 import { drawMapCanvas, findNearestStreetName } from "./minimap.js";
@@ -30,12 +32,20 @@ window.__lille = { frames: 0, chunks: 0 };
 
 // --- Renderer & Scene (three.js WebGPU, WebGL2 fallback) ---
 const canvas = document.getElementById("app-canvas");
+const quality = pickQuality();
+console.log(`[quality] ${quality.name}${quality.isTouch ? " (touch)" : ""}`);
 const renderer = await createRenderer({ canvas });
-renderer.setPixelRatio(pixelRatioFor(window.innerWidth, window.innerHeight));
 renderer.setSize(window.innerWidth, window.innerHeight);
+const dynRes = createDynamicResolution({
+  quality,
+  apply: (pr) => {
+    renderer.setPixelRatio(pr);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  },
+});
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.25, 4000);
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.25, quality.far);
 
 // One atmosphere (sky dome, aerial haze, environment light) and one sun with cascaded shadows,
 // both driven by a single time-of-day track so sky, haze, light and exposure always agree.
@@ -44,13 +54,13 @@ const SUN_AZIMUTH = -0.55; // sun to the south-south-west (+Z is south)
 const atmosphere = createAtmosphere({ renderer, scene, textures: noiseTextures, sunAzimuth: SUN_AZIMUTH, haze: 60 });
 const lighting = createLighting({
   scene, camera, renderer, atmosphere,
-  splits: [14, 45, 140, 420], mapSize: 2048, margin: 260,
+  splits: quality.shadowSplits, mapSize: quality.shadowMap, margin: quality.shadowMargin,
 });
 const startT = urlParams.has("time") ? Number(urlParams.get("time")) : 0.22;
 const tod = createTimeOfDay({ keys: LILLE_KEYS, start: startT });
-const post = createLillePost({ renderer, scene, camera });
+const post = createLillePost({ renderer, scene, camera, ao: quality.ao, bloom: quality.bloom });
 
-const materials = createCityMaterials({ noiseTexture: noiseTextures.noise });
+const materials = createCityMaterials({ noiseTexture: noiseTextures.noise, interiors: quality.interiors });
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(18000, 18000), materials.groundMat);
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
@@ -68,9 +78,9 @@ scene.add(car.root);
 const traffic = new TrafficManager(scene, 16);
 
 const player = {
-  x: SHOT ? SHOT.eye.x : 0,
+  x: SHOT ? SHOT.eye.x : -6, // start on the square, south of the fountain
   y: 0,
-  z: SHOT ? SHOT.eye.z : 0,
+  z: SHOT ? SHOT.eye.z : 24,
   vy: 0,
   yaw: 0,
   walkPhase: 0,
@@ -78,8 +88,8 @@ const player = {
 };
 
 const carState = {
-  x: 5.5,
-  z: -6.0,
+  x: 0,
+  z: 27,
   yaw: Math.PI * 0.15,
   speed: 0,
   steer: 0,
@@ -141,8 +151,8 @@ function requestChunk(cx, cz) {
   updateStreamStatus();
 
   fetchChunkOsm(cx, cz)
-    .then((osmData) => {
-      const built = buildChunkMesh(osmData, materials, claimedBuildingIds);
+    .then(async (osmData) => {
+      const built = await buildChunkMesh(osmData, materials, claimedBuildingIds, quality.buildBudgetMs);
       scene.add(built.group);
       loadedChunks.set(key, { cx, cz, ...built });
       failedChunks.delete(key);
@@ -303,17 +313,55 @@ canvas.addEventListener(
   { passive: true }
 );
 
+// Touch controls appear on phones and tablets (or with ?touch=1); keyboard and mouse keep working everywhere.
+const touch = quality.isTouch || urlParams.get("touch") === "1"
+  ? createTouchControls({
+      canvas,
+      onLook: (dx, dy) => {
+        camState.yaw -= dx * 0.0062;
+        camState.pitch = THREE.MathUtils.clamp(camState.pitch + dy * 0.0048, -0.35, 1.25);
+        camState.lookHold = 1.2;
+      },
+      onZoom: (d) => {
+        camState.dist = THREE.MathUtils.clamp(camState.dist + d, 3.2, 26);
+      },
+      onCar: () => {
+        if (player.inCar) toggleCar();
+        else if (Math.hypot(player.x - carState.x, player.z - carState.z) < 4.8) toggleCar();
+        else summonCar();
+      },
+      onCamera: () => cycleCameraMode(),
+      onTime: () => setTimeStop(timeStop + 1),
+      onMap: () => setMapModal(!mapModalOpen),
+    })
+  : null;
+if (touch) {
+  promptBannerEl0().innerHTML = "Appuie sur 🚗 pour monter dans la voiture";
+}
+function promptBannerEl0() {
+  return document.getElementById("prompt-banner");
+}
+
+// Analog input, -1..1, from the keys and the joystick together
+function axisY() {
+  const k = (keys.has("KeyW") || keys.has("ArrowUp") ? 1 : 0) - (keys.has("KeyS") || keys.has("ArrowDown") ? 1 : 0);
+  return THREE.MathUtils.clamp(k + (touch ? touch.moveY : 0), -1, 1);
+}
+function axisX() {
+  const k = (keys.has("KeyD") || keys.has("ArrowRight") ? 1 : 0) - (keys.has("KeyA") || keys.has("ArrowLeft") ? 1 : 0);
+  return THREE.MathUtils.clamp(k + (touch ? touch.moveX : 0), -1, 1);
+}
 function isForward() {
-  return keys.has("KeyW") || keys.has("ArrowUp");
+  return axisY() > 0.25;
 }
 function isBackward() {
-  return keys.has("KeyS") || keys.has("ArrowDown");
+  return axisY() < -0.25;
 }
-function isLeft() {
-  return keys.has("KeyA") || keys.has("ArrowLeft");
+function isSprint() {
+  return keys.has("ShiftLeft") || keys.has("ShiftRight") || (touch ? touch.sprint : false);
 }
-function isRight() {
-  return keys.has("KeyD") || keys.has("ArrowRight");
+function isJump() {
+  return keys.has("Space") || (touch ? touch.jump : false);
 }
 
 function toggleCar() {
@@ -337,8 +385,8 @@ function toggleCar() {
 
 function summonCar() {
   if (player.inCar) return;
-  carState.x = player.x - Math.sin(camState.yaw) * 5.2;
-  carState.z = player.z - Math.cos(camState.yaw) * 5.2;
+  carState.x = player.x - Math.sin(camState.yaw) * 3.6;
+  carState.z = player.z - Math.cos(camState.yaw) * 3.6;
   carState.yaw = player.yaw;
   carState.speed = 0;
 }
@@ -427,8 +475,7 @@ document.getElementById("map-close-btn").addEventListener("click", () => {
 window.addEventListener("resize", () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(pixelRatioFor(window.innerWidth, window.innerHeight));
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  dynRes.reset();
   lighting.cameraChanged();
 });
 
@@ -439,6 +486,7 @@ setInterval(() => pumpChunkStreaming(false), 1200);
 // --- Main Loop ---
 let lastTime = performance.now();
 let lastFov = camera.fov;
+let lastFrameAt = performance.now();
 let fpsFrames = 0;
 let fpsAccum = 0;
 let streetTimer = 0;
@@ -450,6 +498,8 @@ function tick(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
 
+  dynRes.tick((now - lastFrameAt) / 1000);
+  lastFrameAt = now;
   fpsFrames++;
   fpsAccum += dt;
   if (fpsAccum >= 0.5) {
@@ -476,13 +526,13 @@ function tick(now) {
       if (Math.abs(carState.speed) < 0.15) carState.speed = 0;
     }
 
-    if (keys.has("Space")) {
+    if (isJump()) {
       carState.speed *= Math.pow(0.08, dt);
     }
 
     carState.speed = THREE.MathUtils.clamp(carState.speed, maxRev, maxSpeed);
 
-    const steerInput = (isLeft() ? 1 : 0) - (isRight() ? 1 : 0);
+    const steerInput = -axisX();
     carState.steer = THREE.MathUtils.lerp(carState.steer, steerInput, Math.min(1, dt * 10));
 
     const speedFactor = Math.min(1, Math.abs(carState.speed) / 4.5);
@@ -500,7 +550,8 @@ function tick(now) {
     player.z = carState.z;
     player.yaw = carState.yaw;
 
-    if (!camState.dragging && document.pointerLockElement !== canvas) {
+    camState.lookHold = Math.max(0, (camState.lookHold || 0) - dt);
+    if (!camState.dragging && document.pointerLockElement !== canvas && camState.lookHold <= 0) {
       const targetCamYaw = carState.yaw + Math.PI;
       let diff = ((targetCamYaw - camState.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
       camState.yaw += diff * Math.min(1, dt * 3.5);
@@ -509,13 +560,14 @@ function tick(now) {
     speedValEl.textContent = String(Math.round(Math.abs(carState.speed) * 3.6));
     promptBannerEl.style.display = "none";
   } else {
-    const moveFwd = (isForward() ? 1 : 0) - (isBackward() ? 1 : 0);
-    const moveRight = (isRight() ? 1 : 0) - (isLeft() ? 1 : 0);
-    const sprint = keys.has("ShiftLeft") || keys.has("ShiftRight");
-    const moveSpeed = sprint ? 11.5 : 5.8;
+    const moveFwd = axisY();
+    const moveRight = axisX();
+    const sprint = isSprint();
+    const push = Math.min(1, Math.hypot(moveFwd, moveRight)); // how far the stick is pushed
+    const moveSpeed = (sprint ? 11.5 : 5.8) * Math.max(push, 0.35);
 
     let speedRatio = 0;
-    if (moveFwd !== 0 || moveRight !== 0) {
+    if (push > 0.05) {
       const len = Math.hypot(moveFwd, moveRight);
       const nf = moveFwd / len;
       const nr = moveRight / len;
@@ -540,10 +592,10 @@ function tick(now) {
       const targetYaw = Math.atan2(vx, vz);
       let diff = ((targetYaw - player.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
       player.yaw += diff * Math.min(1, dt * 12);
-      speedRatio = sprint ? 1.5 : 0.9;
+      speedRatio = (sprint ? 1.5 : 0.9) * Math.max(push, 0.35);
     }
 
-    if (keys.has("Space") && player.y <= 0.001) {
+    if (isJump() && player.y <= 0.001) {
       player.vy = 6.8;
     }
     player.vy -= 19.5 * dt;
@@ -695,6 +747,8 @@ function tick(now) {
   }
   window.__lille.frames++;
   window.__lille.chunks = loadedChunks.size;
+  window.__lille.pos = [player.x, player.z, player.inCar];
+  window.__lille.pr = renderer.getPixelRatio();
 
   lighting.beforeRender();
   post.render();

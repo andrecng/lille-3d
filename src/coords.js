@@ -48,7 +48,7 @@ export function chunkBoundsLatLon(cx, cz) {
 }
 
 export const LILLE_LANDMARKS = {
-  grandplace: { name: "Grand'Place · Centre", lat: 50.6369, lon: 3.0635 },
+  grandplace: { name: "Grand'Place · Centre", lat: 50.63668, lon: 3.06342 },
   vieuxlille: { name: "Vieux-Lille · Cathédrale", lat: 50.6401, lon: 3.0623 },
   euralille: { name: "Euralille · Gare Lille-Flandres", lat: 50.6367, lon: 3.0715 },
   citadelle: { name: "Citadelle · Parc & Deûle", lat: 50.6408, lon: 3.0475 },
