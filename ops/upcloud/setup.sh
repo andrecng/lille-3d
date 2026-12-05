@@ -9,7 +9,12 @@
 # usage (en root, sur le serveur) : curl -fsSL https://raw.githubusercontent.com/andrecng/lille-3d/odyssee/ops/upcloud/setup.sh | NEKO_PASSWORD=xxx bash
 set -euo pipefail
 BRANCH="${BRANCH:-odyssee}"
-NEKO_PASSWORD="${NEKO_PASSWORD:?Définir NEKO_PASSWORD (mot de passe d'accès au navigateur distant)}"
+# Sans NEKO_PASSWORD, un mot de passe est tiré au hasard et gardé dans /root/neko-password.txt (lire avec SSH).
+if [ -z "${NEKO_PASSWORD:-}" ]; then
+  NEKO_PASSWORD="$(cat /root/neko-password.txt 2>/dev/null || tr -dc 'a-zA-Z0-9' </dev/urandom | head -c 20)"
+fi
+echo "$NEKO_PASSWORD" > /root/neko-password.txt && chmod 600 /root/neko-password.txt
+exec > >(tee -a /var/log/odyssee-setup.log) 2>&1
 NEKO_ADMIN_PASSWORD="${NEKO_ADMIN_PASSWORD:-$NEKO_PASSWORD-admin}"
 PUBLIC_IP="$(curl -fsS https://api.ipify.org || hostname -I | awk '{print $1}')"
 APP=/opt/odyssee
@@ -82,7 +87,7 @@ systemctl daemon-reload && systemctl enable --now odyssee-files
 cat <<MSG
 
 Prêt.
-- Démo fluide : ouvrir http://$PUBLIC_IP:8080 sur l'ordinateur de démo (mot de passe : NEKO_PASSWORD),
+- Démo fluide : ouvrir http://$PUBLIC_IP:8080 sur l'ordinateur de démo (mot de passe : /root/neko-password.txt),
   puis dans le Chrome distant aller sur http://127.0.0.1:4173/?quality=high
 - Plans du film 4K : cd $APP && xvfb-run -a -s "-screen 0 3840x2160x24" env HEADFUL=1 CHROME_PATH=/usr/bin/google-chrome node tools/render-film.mjs http://127.0.0.1:4173
 - Rendus à télécharger : http://$PUBLIC_IP:8090/film/
