@@ -85,7 +85,7 @@ for (const shot of shots) {
     await p.evaluate((dt) => window.__lille.step(dt), 1 / FPS);
     await settle(30000);
     await p.evaluate(() => window.__lille.step(0));
-    await p.locator("#app-canvas").screenshot({ path: `${dir}/${String(f).padStart(5, "0")}.png` });
+    await p.screenshot({ path: `${dir}/${String(f).padStart(5, "0")}.png`, timeout: 0, caret: "initial" });
     if (f % 60 === 0) console.log(`${shot.id} [${gpu}] ${f}/${frames} · ${((Date.now() - t0) / 1000 / (f + 1)).toFixed(2)} s/image`);
   }
   await p.close();
