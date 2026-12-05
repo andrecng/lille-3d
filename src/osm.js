@@ -20,9 +20,11 @@ function buildOverpassQuery(bounds) {
 export function parseOsmResponse(json) {
   const nodes = new Map();
   const buildings = [];
+  const parts = []; // building:part volumes (towers, upper storeys, domes) that replace their outline
   const roads = [];
   const parks = [];
   const waters = [];
+  const plazas = []; // paved squares (Grand'Place, place du Théâtre…)
 
   for (const el of json.elements || []) {
     if (el.type === "node") {
@@ -40,8 +42,12 @@ export function parseOsmResponse(json) {
     if (coords.length < 2) continue;
 
     const t = el.tags;
-    if (t.building && coords.length >= 4) {
+    if (t["building:part"] && t["building:part"] !== "no" && coords.length >= 4) {
+      parts.push({ id: el.id, coords, holes: [], tags: t });
+    } else if (t.building && coords.length >= 4) {
       buildings.push({ id: el.id, coords, tags: t });
+    } else if (t.highway && t.area === "yes" && coords.length >= 4) {
+      plazas.push({ id: el.id, coords, holes: [], tags: t });
     } else if (t.highway) {
       roads.push({ id: el.id, coords, tags: t });
     } else if (
@@ -62,7 +68,73 @@ export function parseOsmResponse(json) {
     }
   }
 
-  return { buildings, roads, parks, waters };
+  // Multipolygon relations: big landmarks (Vieille Bourse, CCI, Opéra) and courtyard buildings live here
+  const waysById = new Map();
+  for (const el of json.elements || []) {
+    if (el.type === "way" && el.nodes) waysById.set(el.id, el);
+  }
+  for (const el of json.elements || []) {
+    if (el.type !== "relation" || !el.tags || el.tags.type !== "multipolygon") continue;
+    const t = el.tags;
+    const outers = assembleRings(el.members, "outer", waysById, nodes);
+    const inners = assembleRings(el.members, "inner", waysById, nodes);
+    if (!outers.length) continue;
+    for (let i = 0; i < outers.length; i++) {
+      const coords = outers[i];
+      const holes = inners.filter((r) => pointInRing(r[0], coords));
+      const entry = { id: el.id * 10 + i, coords, holes, tags: t };
+      if (t["building:part"] && t["building:part"] !== "no") parts.push(entry);
+      else if (t.building) buildings.push(entry);
+      else if (t.natural === "water" || t.waterway === "riverbank") waters.push(entry);
+      else if (t.highway === "pedestrian" || t.place === "square") plazas.push(entry);
+      else if (t.leisure === "park" || t.leisure === "garden" || t.landuse === "grass") parks.push(entry);
+    }
+  }
+
+  return { buildings, parts, roads, parks, waters, plazas };
+}
+
+// Joins the member ways of one role into closed rings of [lat, lon]; open leftovers are dropped.
+function assembleRings(members, role, waysById, nodes) {
+  const segs = [];
+  for (const m of members || []) {
+    if (m.type !== "way" || (m.role || "outer") !== role) continue;
+    const w = waysById.get(m.ref);
+    if (!w || !w.nodes || w.nodes.length < 2) continue;
+    segs.push(w.nodes.slice());
+  }
+  const rings = [];
+  while (segs.length) {
+    let ring = segs.shift();
+    let grown = true;
+    while (ring[0] !== ring[ring.length - 1] && grown) {
+      grown = false;
+      for (let i = 0; i < segs.length; i++) {
+        const s = segs[i];
+        const end = ring[ring.length - 1];
+        if (s[0] === end) ring = ring.concat(s.slice(1));
+        else if (s[s.length - 1] === end) ring = ring.concat(s.slice(0, -1).reverse());
+        else continue;
+        segs.splice(i, 1);
+        grown = true;
+        break;
+      }
+    }
+    if (ring[0] !== ring[ring.length - 1] || ring.length < 4) continue;
+    const coords = ring.map((id) => nodes.get(id)).filter(Boolean);
+    if (coords.length === ring.length) rings.push(coords);
+  }
+  return rings;
+}
+
+function pointInRing([lat, lon], ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [yi, xi] = ring[i];
+    const [yj, xj] = ring[j];
+    if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
 }
 
 export async function fetchChunkOsm(cx, cz) {

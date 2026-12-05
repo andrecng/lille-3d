@@ -1,23 +1,85 @@
-import * as THREE from "three";
+import * as THREE from "three/webgpu";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { latLonToXZ } from "./coords.js";
+import { buildHippedRoof, roofsReady } from "./roofs.js";
 
-function estimateHeight(tags, id) {
-  if (tags.height) {
-    const h = parseFloat(String(tags.height).replace(",", "."));
-    if (!Number.isNaN(h) && h > 2 && h < 200) return h;
+export { roofsReady };
+
+const LEVEL = 3.2; // metres per storey
+
+function num(v) {
+  if (v == null) return NaN;
+  const n = parseFloat(String(v).replace(",", "."));
+  return Number.isFinite(n) ? n : NaN;
+}
+
+function hash01(id, salt = 0) {
+  let h = (Number(id) * 2654435761 + salt * 974711) >>> 0;
+  h ^= h >>> 15;
+  h = Math.imul(h, 2246822519) >>> 0;
+  h ^= h >>> 13;
+  return (h >>> 0) / 4294967296;
+}
+
+// Fallback eave height (m) when OSM gives neither height nor levels: Lille's centre is 3-4 storeys.
+function estimateEave(tags, id) {
+  const b = tags.building || tags["building:part"];
+  if (b === "cathedral" || b === "church") return 24;
+  if (b === "commercial" || b === "office") return 15 + (id % 4) * 3;
+  if (b === "apartments") return 13 + (id % 3) * 3;
+  if (b === "house" || b === "detached" || b === "terrace") return 7 + (id % 3) * 1.5;
+  if (b === "garage" || b === "garages" || b === "shed" || b === "roof") return 3.2;
+  return 10 + (id % 4) * LEVEL * 0.75;
+}
+
+const FLAT_TYPES = new Set([
+  "commercial", "office", "industrial", "warehouse", "garage", "garages", "shed", "roof",
+  "construction", "ruins", "parking", "supermarket", "train_station", "transportation", "service",
+]);
+const PITCH = { hipped: 46, gabled: 46, pyramidal: 52, dome: 58, onion: 62, mansard: 62, gambrel: 58 };
+
+/**
+ * Splits a building into walls and roof the way OSM means it: `height` includes the roof, `building:levels`
+ * does not. Returns { minH, eave, shape: "flat"|"pitched", pitch (rad), cap (max roof rise), roofMat }.
+ */
+function buildingVolume(tags, id, area) {
+  const height = num(tags.height);
+  const levels = num(tags["building:levels"]);
+  const minLevel = num(tags["building:min_level"]);
+  const minH = Number.isFinite(num(tags.min_height)) ? num(tags.min_height) : Number.isFinite(minLevel) ? minLevel * LEVEL : 0;
+  const roofLevels = num(tags["roof:levels"]);
+  const roofHeight = num(tags["roof:height"]);
+  const type = tags.building || tags["building:part"];
+
+  let shape = tags["roof:shape"];
+  if (!shape && tags["building:part"]) shape = "flat"; // OSM default for stacked parts (towers, storeys)
+  if (!shape) {
+    if (FLAT_TYPES.has(type) || area > 5000 || levels > 9) shape = "flat";
+    else if (type === "retail" && area > 2500) shape = "flat";
+    else shape = "hipped";
   }
-  if (tags["building:levels"]) {
-    const lvl = parseFloat(tags["building:levels"]);
-    if (!Number.isNaN(lvl) && lvl > 0 && lvl < 60) return lvl * 3.3 + 1.5;
-  }
-  const b = tags.building;
-  if (b === "cathedral" || b === "church") return 28;
-  if (b === "commercial" || b === "office") return 16 + (id % 5) * 3;
-  if (b === "apartments") return 13 + (id % 4) * 2.5;
-  if (b === "house" || b === "detached") return 7.5 + (id % 3) * 1.5;
-  if (b === "garage" || b === "shed" || b === "roof") return 3.5;
-  return 11 + (id % 5) * 2.2;
+  const flat = shape === "flat" || shape === "skillion";
+
+  let cap;
+  if (Number.isFinite(roofHeight)) cap = roofHeight;
+  else if (Number.isFinite(roofLevels)) cap = roofLevels > 0 ? roofLevels * 2.9 + 0.8 : 1.2;
+  else cap = 4.6 + hash01(id, 3) * 2.2; // one or two storeys of slate or tile under the ridge
+
+  let eave;
+  if (Number.isFinite(height)) eave = flat ? height : height - cap;
+  else if (Number.isFinite(levels)) eave = levels * LEVEL + 0.4;
+  else eave = estimateEave(tags, id);
+  eave = Math.max(eave, minH + 2.4);
+
+  const material = tags["roof:material"];
+  let roofMat;
+  if (material === "slate") roofMat = "slate";
+  else if (material === "roof_tiles" || material === "tile" || material === "tiles") roofMat = "tile";
+  else if (material === "metal" || material === "copper" || material === "zinc") roofMat = "slate";
+  else roofMat = hash01(id, 7) < (eave > 13 ? 0.82 : 0.55) ? "slate" : "tile";
+
+  const pitchDeg = PITCH[shape] ?? 48;
+  return { minH, eave, flat, pitch: (pitchDeg * Math.PI) / 180, cap, roofMat };
 }
 
 function classifyBuildingStyle(tags, height, id) {
@@ -62,13 +124,15 @@ function roadWidth(highway) {
   }
 }
 
-function buildWallBand(pts, yBottom, yTop, tileW, tileH) {
+// meta = { seed, eave, shop } switches to the procedural façade: UVs in metres (u runs on around the ring) and
+// per-building attributes. Without meta, UVs are in texture tiles (glass towers, parapets).
+function buildWallBand(pts, yBottom, yTop, tileW, tileH, meta = null) {
   const positions = [];
   const normals = [];
   const uvs = [];
   const indices = [];
-  const bandH = yTop - yBottom;
   let vCount = 0;
+  let along = 0;
 
   for (let i = 0; i < pts.length; i++) {
     const a = pts[i];
@@ -81,7 +145,8 @@ function buildWallBand(pts, yBottom, yTop, tileW, tileH) {
     const nx = -dz / len;
     const nz = dx / len;
     const uLen = len / tileW;
-    const vLen = bandH / tileH;
+    const v0 = yBottom / tileH;
+    const v1 = yTop / tileH;
 
     positions.push(
       a.x, yBottom, a.z,
@@ -90,7 +155,12 @@ function buildWallBand(pts, yBottom, yTop, tileW, tileH) {
       a.x, yTop, a.z
     );
     for (let k = 0; k < 4; k++) normals.push(nx, 0, nz);
-    uvs.push(0, 0, uLen, 0, uLen, vLen, 0, vLen);
+    if (meta) {
+      uvs.push(along, yBottom, along + len, yBottom, along + len, yTop, along, yTop);
+      along += len;
+    } else {
+      uvs.push(0, v0, uLen, v0, uLen, v1, 0, v1);
+    }
     indices.push(vCount, vCount + 1, vCount + 2, vCount, vCount + 2, vCount + 3);
     vCount += 4;
   }
@@ -100,46 +170,89 @@ function buildWallBand(pts, yBottom, yTop, tileW, tileH) {
   geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   geo.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
   geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  if (meta) {
+    const n = vCount;
+    geo.setAttribute("aSeed", new THREE.Float32BufferAttribute(new Float32Array(n).fill(meta.seed), 1));
+    geo.setAttribute("aEave", new THREE.Float32BufferAttribute(new Float32Array(n).fill(meta.eave), 1));
+    geo.setAttribute("aShop", new THREE.Float32BufferAttribute(new Float32Array(n).fill(meta.shop), 1));
+  }
   geo.setIndex(indices);
   return geo;
 }
 
-function buildBuildingParts(pointsXZ, height, style) {
+function cleanRing(pointsXZ) {
   const pts = pointsXZ.slice();
-  if (
-    pts.length > 2 &&
-    Math.hypot(pts[0].x - pts[pts.length - 1].x, pts[0].z - pts[pts.length - 1].z) < 0.05
-  ) {
-    pts.pop();
+  if (pts.length > 2 && Math.hypot(pts[0].x - pts[pts.length - 1].x, pts[0].z - pts[pts.length - 1].z) < 0.05) pts.pop();
+  // Drop repeated points: the skeleton rejects zero-length edges.
+  const out = [];
+  for (const p of pts) {
+    const q = out[out.length - 1];
+    if (!q || Math.hypot(p.x - q.x, p.z - q.z) > 0.05) out.push(p);
   }
-  if (pts.length < 3) return null;
+  return out;
+}
 
+function ringArea(pts) {
   let area = 0;
   for (let i = 0; i < pts.length; i++) {
     const a = pts[i];
     const b = pts[(i + 1) % pts.length];
     area += a.x * b.z - b.x * a.z;
   }
-  if (area > 0) pts.reverse();
+  return area / 2;
+}
 
-  // Ground-floor storefront band (3.6m) for taller non-glass buildings
-  let shopGeo = null;
-  let upperGeo = null;
-  if (height >= 8.5 && style !== "glass") {
-    shopGeo = buildWallBand(pts, 0, 3.6, 11.0, 3.6);
-    upperGeo = buildWallBand(pts, 3.6, height, 10.5, 6.6);
-  } else {
-    upperGeo = buildWallBand(pts, 0, height, 10.5, 6.6);
+function pointInPts(x, z, pts) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const a = pts[i], b = pts[j];
+    if (a.z > z !== b.z > z && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) inside = !inside;
+  }
+  return inside;
+}
+
+/**
+ * One building volume: walls from minH to the eave (outer ring facing out, courtyards facing in), then a
+ * pitched roof (straight skeleton) or a flat roof with a parapet.
+ */
+function buildBuildingParts(outerXZ, holesXZ, vol, style) {
+  const pts = cleanRing(outerXZ);
+  if (pts.length < 3) return null;
+  // Walls want the outer ring clockwise in x/z (normals out), holes counter-clockwise (normals into the yard).
+  if (ringArea(pts) > 0) pts.reverse();
+  const holes = holesXZ.map(cleanRing).filter((h) => h.length >= 3);
+  for (const h of holes) if (ringArea(h) < 0) h.reverse();
+
+  const { minH, eave } = vol;
+  const wallGeos = [];
+  const shopGeo = null;
+  const rings = [pts, ...holes];
+  for (const ring of rings) {
+    const meta = style === "glass" ? null : { ...vol.meta, shop: ring === pts ? vol.meta.shop : 0 };
+    wallGeos.push(buildWallBand(ring, minH, eave, 10.5, 6.6, meta));
   }
 
-  // Flat roof + subtle mansard/parapet lip (0.55m dark slate rim)
-  const shape = new THREE.Shape(pts.map((p) => new THREE.Vector2(p.x, -p.z)));
-  const roofGeo = new THREE.ShapeGeometry(shape);
-  roofGeo.rotateX(-Math.PI / 2);
-  roofGeo.translate(0, height + 0.55, 0);
-  const parapetGeo = buildWallBand(pts, height, height + 0.55, 6.0, 2.0);
+  let roofGeo = null;
+  let slopeGeo = null;
+  let parapetGeo = null;
+  if (!vol.flat) {
+    const roof = buildHippedRoof(pts, holes, eave, vol.pitch, vol.cap);
+    if (roof) {
+      slopeGeo = roof.slopes;
+      roofGeo = roof.flats;
+    }
+  }
+  if (!slopeGeo) {
+    // Flat roof with holes, plus a 0.6 m parapet lip
+    const shape = new THREE.Shape(pts.map((p) => new THREE.Vector2(p.x, -p.z)));
+    for (const h of holes) shape.holes.push(new THREE.Path(h.map((p) => new THREE.Vector2(p.x, -p.z))));
+    roofGeo = new THREE.ShapeGeometry(shape);
+    roofGeo.rotateX(-Math.PI / 2);
+    roofGeo.translate(0, eave + 0.05, 0);
+    parapetGeo = buildWallBand(pts, eave, eave + 0.6, 6.0, 2.0);
+  }
 
-  return { shopGeo, upperGeo, roofGeo, parapetGeo, pts };
+  return { shopGeo, wallGeos, roofGeo, slopeGeo, parapetGeo, pts };
 }
 
 function buildRoadRibbon(pointsXZ, width, yOffset) {
@@ -213,7 +326,7 @@ sharedPoleGeo.translate(0, 2.6, 0);
 const sharedBulbGeo = new THREE.SphereGeometry(0.2, 8, 6);
 sharedBulbGeo.translate(0, 5.25, 0);
 
-export function buildChunkMesh(osmData, materials) {
+export function buildChunkMesh(osmData, materials, claimIds = null) {
   const group = new THREE.Group();
   const colliders = [];
   const minimapBuildings = [];
@@ -226,7 +339,11 @@ export function buildChunkMesh(osmData, materials) {
   const ochreWalls = [];
   const glassWalls = [];
   const shopWalls = [];
+  const facadeWalls = [];
   const roofs = [];
+  const slateRoofs = [];
+  const tileRoofs = [];
+  const claimedIds = [];
   const carRoads = [];
   const pedRoads = [];
   const parkGeos = [];
@@ -236,32 +353,75 @@ export function buildChunkMesh(osmData, materials) {
   const lampPositions = [];
   const seenStreetNames = new Set();
 
+  // Volumes: building:part entries replace the outline they sit in (towers, domes, upper storeys).
+  const toXZ = (coords) => coords.map(([lat, lon]) => latLonToXZ(lat, lon));
+  const partVols = (osmData.parts || []).map((p) => ({ src: p, pts: toXZ(p.coords), isPart: true }));
+  const partCentroids = partVols.map(({ pts }) => {
+    let x = 0, z = 0;
+    for (const q of pts) { x += q.x; z += q.z; }
+    return { x: x / pts.length, z: z / pts.length };
+  });
+  const volumes = [];
   for (const b of osmData.buildings) {
-    const ptsXZ = b.coords.map(([lat, lon]) => latLonToXZ(lat, lon));
-    const h = estimateHeight(b.tags, b.id);
-    const style = classifyBuildingStyle(b.tags, h, b.id);
-    const built = buildBuildingParts(ptsXZ, h, style);
-    if (!built) continue;
+    const pts = toXZ(b.coords);
+    const hasParts = partCentroids.some((c) => pointInPts(c.x, c.z, pts));
+    volumes.push({ src: b, pts, isPart: false, hidden: hasParts });
+  }
+  volumes.push(...partVols);
 
-    if (built.shopGeo) shopWalls.push(built.shopGeo);
-    if (built.upperGeo) {
-      if (style === "brick") brickWalls.push(built.upperGeo);
-      else if (style === "stone") stoneWalls.push(built.upperGeo);
-      else if (style === "ochre") ochreWalls.push(built.upperGeo);
-      else glassWalls.push(built.upperGeo);
+  for (const v of volumes) {
+    const b = v.src;
+    // Ways and multipolygons overlap between chunks: build each one once.
+    if (claimIds) {
+      if (claimIds.has(b.id)) continue;
+      claimIds.add(b.id);
+      claimedIds.push(b.id);
     }
-    if (built.roofGeo) roofs.push(built.roofGeo);
-    if (built.parapetGeo) roofs.push(built.parapetGeo);
+    const ptsXZ = v.pts;
+    const holesXZ = (b.holes || []).map(toXZ);
+    const area = Math.abs(ringArea(ptsXZ));
 
+    // Collision and minimap still use the outline even when parts draw it.
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
-    for (const p of built.pts) {
+    for (const p of ptsXZ) {
       if (p.x < minX) minX = p.x;
       if (p.x > maxX) maxX = p.x;
       if (p.z < minZ) minZ = p.z;
       if (p.z > maxZ) maxZ = p.z;
     }
-    colliders.push({ minX, maxX, minZ, maxZ, pts: built.pts });
-    minimapBuildings.push(built.pts);
+    if (!v.isPart) {
+      colliders.push({ minX, maxX, minZ, maxZ, pts: ptsXZ });
+      minimapBuildings.push(ptsXZ);
+    }
+    if (v.hidden) continue;
+
+    const vol = buildingVolume(b.tags, b.id, area);
+    let style = classifyBuildingStyle(b.tags, vol.eave, b.id);
+    // Lille's centre is masonry: glass curtain walls only where OSM says so, or for real office towers.
+    const mat = b.tags["building:material"];
+    if (style === "glass" && !(mat === "glass" || (vol.eave > 40 && (b.tags.building === "office" || b.tags.building === "commercial")))) style = "stone";
+    const brickTagged = mat === "brick";
+    // Columns, kiosks, monuments: plain dressed stone, no windows, flat top.
+    const monument = area < 40 && (b.tags.historic || b.tags.memorial || b.tags.artwork_type);
+    vol.meta = {
+      // seeds above 5/7 pick the brick palettes in facade.js
+      seed: monument ? 0.6 : brickTagged ? 0.72 + hash01(b.id, 11) * 0.27 : hash01(b.id, 11),
+      eave: monument ? 0 : vol.eave,
+      shop: !monument && vol.minH < 0.5 && vol.eave >= 7 && (b.tags.building === "retail" || b.tags.shop || hash01(b.id, 5) < 0.8) ? 1 : 0,
+    };
+    if (monument) vol.flat = true;
+    const built = buildBuildingParts(ptsXZ, holesXZ, vol, style);
+    if (!built) continue;
+
+    if (built.shopGeo) shopWalls.push(built.shopGeo);
+    for (const g of built.wallGeos) {
+      if (!g) continue;
+      if (style === "glass") glassWalls.push(g);
+      else facadeWalls.push(g);
+    }
+    if (built.slopeGeo) (vol.roofMat === "tile" ? tileRoofs : slateRoofs).push(built.slopeGeo);
+    if (built.roofGeo) (built.slopeGeo ? (vol.roofMat === "tile" ? tileRoofs : slateRoofs) : roofs).push(built.roofGeo);
+    if (built.parapetGeo) roofs.push(built.parapetGeo);
   }
 
   for (const r of osmData.roads) {
@@ -361,6 +521,28 @@ export function buildChunkMesh(osmData, materials) {
     }
   }
 
+  for (const pz of osmData.plazas || []) {
+    const pts = cleanRing(pz.coords.map(([lat, lon]) => latLonToXZ(lat, lon)));
+    if (pts.length < 3) continue;
+    const shape = new THREE.Shape(pts.map((p) => new THREE.Vector2(p.x, -p.z)));
+    for (const h of pz.holes || []) {
+      const hp = cleanRing(h.map(([lat, lon]) => latLonToXZ(lat, lon)));
+      if (hp.length >= 3) shape.holes.push(new THREE.Path(hp.map((p) => new THREE.Vector2(p.x, -p.z))));
+    }
+    const geo = new THREE.ShapeGeometry(shape);
+    geo.rotateX(-Math.PI / 2);
+    geo.translate(0, 0.07, 0);
+    // UVs in metres for the paving
+    const pos = geo.attributes.position;
+    const uvA = new Float32Array(pos.count * 2);
+    for (let i = 0; i < pos.count; i++) {
+      uvA[i * 2] = pos.getX(i) / 7.5;
+      uvA[i * 2 + 1] = pos.getZ(i) / 7.5;
+    }
+    geo.setAttribute("uv", new THREE.BufferAttribute(uvA, 2));
+    pedRoads.push(geo.toNonIndexed());
+  }
+
   for (const w of osmData.waters) {
     const ptsXZ = w.coords.map(([lat, lon]) => latLonToXZ(lat, lon));
     const geo = buildFlatPolygon(ptsXZ, 0.06);
@@ -376,12 +558,15 @@ export function buildChunkMesh(osmData, materials) {
     group.add(mesh);
   };
 
+  addMerged(facadeWalls, materials.facadeMat, true, true);
   addMerged(brickWalls, materials.brickMat, true, true);
   addMerged(stoneWalls, materials.stoneMat, true, true);
   addMerged(ochreWalls, materials.ochreMat, true, true);
   addMerged(glassWalls, materials.glassMat, true, true);
   addMerged(shopWalls, materials.shopMat, true, true);
-  addMerged(roofs, materials.roofMat, false, true);
+  addMerged(roofs, materials.roofMat, true, true);
+  addMerged(slateRoofs, materials.slateMat, true, true);
+  addMerged(tileRoofs, materials.tileMat, true, true);
   addMerged(carRoads, materials.roadMat, false, true);
   addMerged(pedRoads, materials.pedestrianMat, false, true);
   addMerged(parkGeos, materials.parkMat, false, true);
@@ -425,7 +610,7 @@ export function buildChunkMesh(osmData, materials) {
     group.add(poles, bulbs);
   }
 
-  return { group, colliders, minimapBuildings, minimapRoads, streetLabels, trafficPaths };
+  return { group, colliders, minimapBuildings, minimapRoads, streetLabels, trafficPaths, claimedIds };
 }
 
 export function disposeChunkGroup(group) {

@@ -33,3 +33,13 @@ Ouvrir `http://localhost:5173/`.
 - `src/traffic.js` : Trafic IA suivant les vraies routes OSM
 - `src/collision.js` : Collisions 2D glissantes contre les bâtiments + anti-collision caméra
 - `src/minimap.js` : Mini-map + grande carte avec noms de rues OSM et détection de la rue courante
+
+## Branche `realisme-grandplace` (essai de réalisme)
+
+- **Rendu** : three.js r187 `WebGPURenderer` (repli WebGL2 automatique). Ciel, brume atmosphérique, lumière et ombres en cascade viennent du kit *world-taste* de fjord-flight (`src/lib/`, licence MIT).
+- **Heure unique** : `src/look.js` définit une piste jour → après-midi → heure dorée → coucher → nuit qui pilote ciel, brume, soleil, exposition et fenêtres allumées. Touche `T` pour changer, ou `?time=0..1`.
+- **Image** : occlusion ambiante GTAO, bloom sur les vraies sources de lumière, ACES, étalonnage léger.
+- **Toits** : `src/roofs.js` génère des toits à croupes sur n'importe quelle emprise OSM (squelette droit), coupés à plat sur les grands bâtiments, en ardoise ou en tuiles flamandes. Tags `roof:*`, `building:part`, `min_height` respectés.
+- **Façades** : `src/facade.js`, un matériau procédural par bâtiment (enduit crème, rose, ocre, pierre, brique flamande), travées et étages réguliers, encadrements, vitrines, salissures.
+- **OSM** : multipolygones (Vieille Bourse, CCI, Opéra), cours intérieures, places pavées, plus de bâtiments en double entre zones.
+- **Plans fixes** pour comparer aux photos : `?shot=grandplace|bourse|rue|drone&hud=0`.

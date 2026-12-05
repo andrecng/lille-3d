@@ -336,3 +336,6 @@ kbd {
   border: 1px solid rgba(255, 255, 255, 0.14);
   cursor: crosshair;
 }
+
+body.no-hud #hud,
+body.no-hud #map-modal { display: none !important; }

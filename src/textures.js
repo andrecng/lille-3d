@@ -1,4 +1,16 @@
-import * as THREE from "three";
+import * as THREE from "three/webgpu";
+import { createFacadeMaterial } from "./facade.js";
+
+function mulberry(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 function makeCanvasTexture(width, height, drawFn, { repeatX = 1, repeatY = 1, srgb = true } = {}) {
   const canvas = document.createElement("canvas");
@@ -117,7 +129,9 @@ function drawRealisticFacade(ctx, w, h, palette) {
   }
 }
 
-export function createCityMaterials() {
+export function createCityMaterials({ noiseTexture } = {}) {
+  const facade = createFacadeMaterial({ noiseTexture });
+  const facadeMat = facade.material;
   // Shared bump map (recessed windows + protruding ledges)
   const facadeBump = makeCanvasTexture(
     512,
@@ -351,18 +365,59 @@ export function createCityMaterials() {
   });
 
   // 7. Lille Cobblestones (Grand'Place / Vieux-Lille)
-  const cobbleTex = makeCanvasTexture(256, 256, (ctx, w, h) => {
-    ctx.fillStyle = "#8d8478";
-    ctx.fillRect(0, 0, w, h);
-    for (let y = 0; y < h; y += 16) {
-      const off = (y / 16) % 2 === 0 ? 0 : 8;
-      for (let x = -8; x < w; x += 16) {
-        const v = 132 + ((x * 11 + y * 17) % 24);
-        ctx.fillStyle = `rgb(${v},${v - 5},${v - 11})`;
-        ctx.fillRect(x + off + 1, y + 1, 14, 14);
+  // Granite setts of the Grand'Place and the Vieux-Lille: ~14 cm stones in rows, dark joints. 1024 px = 7.5 m.
+  const settRand = mulberry(211);
+  const setts = [];
+  {
+    const S = 1024, px = S / 7.5; // pixels per metre
+    const rowH = 0.15 * px;
+    for (let y = 0, r = 0; y < S; y += rowH, r++) {
+      let x = -settRand() * 0.15 * px;
+      while (x < S) {
+        const sw = (0.12 + settRand() * 0.08) * px;
+        setts.push({ x, y, w: sw, h: rowH, t: settRand(), d: settRand() });
+        x += sw;
       }
     }
+  }
+  const cobbleTex = makeCanvasTexture(1024, 1024, (ctx, w, h) => {
+    ctx.fillStyle = "#3e3a36";
+    ctx.fillRect(0, 0, w, h);
+    for (const c of setts) {
+      const v = 0.78 + c.t * 0.34;
+      const warm = c.d < 0.25 ? [8, 2, -6] : c.d > 0.85 ? [-6, -2, 4] : [0, 0, 0];
+      const base = [128 + warm[0], 124 + warm[1], 118 + warm[2]].map((k) => Math.round(k * v));
+      ctx.fillStyle = `rgb(${base[0]},${base[1]},${base[2]})`;
+      ctx.beginPath();
+      ctx.roundRect(c.x + 1.6, c.y + 1.6, c.w - 3.2, c.h - 3.2, 3);
+      ctx.fill();
+      // polished top catches the light
+      ctx.fillStyle = "rgba(255,255,255,0.05)";
+      ctx.beginPath();
+      ctx.roundRect(c.x + c.w * 0.25, c.y + c.h * 0.25, c.w * 0.45, c.h * 0.4, 3);
+      ctx.fill();
+    }
+    // dirt and wear
+    for (let i = 0; i < 90; i++) {
+      ctx.fillStyle = `rgba(30,26,22,${0.03 + settRand() * 0.05})`;
+      ctx.beginPath();
+      ctx.arc(settRand() * w, settRand() * h, 20 + settRand() * 90, 0, Math.PI * 2);
+      ctx.fill();
+    }
   });
+  const cobbleBump = makeCanvasTexture(1024, 1024, (ctx, w, h) => {
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, w, h);
+    for (const c of setts) {
+      const g = ctx.createRadialGradient(c.x + c.w / 2, c.y + c.h / 2, 1, c.x + c.w / 2, c.y + c.h / 2, Math.max(c.w, c.h) * 0.62);
+      g.addColorStop(0, "#e0e0e0");
+      g.addColorStop(1, "#505050");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.roundRect(c.x + 1.6, c.y + 1.6, c.w - 3.2, c.h - 3.2, 3);
+      ctx.fill();
+    }
+  }, { srgb: false });
 
   const roofTex = makeCanvasTexture(256, 256, (ctx, w, h) => {
     ctx.fillStyle = "#363c46";
@@ -445,6 +500,104 @@ export function createCityMaterials() {
     emissiveIntensity: 0.08,
   });
 
+
+  // Roofs. UVs are metres: u along the eave, v up the slope. 512 px cover 2 m.
+  const slateRand = mulberry(97);
+  const slateTex = makeCanvasTexture(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = "#2f3439";
+    ctx.fillRect(0, 0, w, h);
+    const rowH = w / 2 * 0.19; // 19 cm courses
+    for (let r = 0, y = 0; y < h; r++, y += rowH) {
+      const off = (r % 2) * 0.5;
+      const sw = w / 2 * 0.3;
+      for (let x = -sw; x < w + sw; x += sw) {
+        const v = 0.85 + slateRand() * 0.3;
+        const base = [74, 82, 92].map((c) => Math.round(c * v));
+        ctx.fillStyle = `rgb(${base[0]},${base[1]},${base[2]})`;
+        ctx.fillRect(x + off * sw + 1, y + 1, sw - 2, rowH - 1.5);
+        // weathering: lighter bottom edge, lichen speck
+        ctx.fillStyle = "rgba(160,170,178,0.10)";
+        ctx.fillRect(x + off * sw + 1, y + rowH - 4, sw - 2, 2.5);
+      }
+    }
+    // streaks of run-off
+    for (let i = 0; i < 40; i++) {
+      ctx.fillStyle = `rgba(20,22,24,${0.05 + slateRand() * 0.08})`;
+      ctx.fillRect(slateRand() * w, 0, 2 + slateRand() * 6, h);
+    }
+  }, { repeatX: 0.5, repeatY: 0.5 });
+  const slateBump = makeCanvasTexture(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = "#101010";
+    ctx.fillRect(0, 0, w, h);
+    const rowH = w / 2 * 0.19;
+    const g = ctx.createLinearGradient(0, 0, 0, rowH);
+    g.addColorStop(0, "#606060");
+    g.addColorStop(1, "#d8d8d8");
+    for (let r = 0, y = 0; y < h; r++, y += rowH) {
+      const off = (r % 2) * 0.5;
+      const sw = w / 2 * 0.3;
+      ctx.save();
+      ctx.translate(0, y);
+      ctx.fillStyle = g;
+      for (let x = -sw; x < w + sw; x += sw) ctx.fillRect(x + off * sw + 1, 1, sw - 2, rowH - 1.5);
+      ctx.restore();
+    }
+  }, { repeatX: 0.5, repeatY: 0.5, srgb: false });
+
+  const tileRand = mulberry(131);
+  const tileTex = makeCanvasTexture(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = "#5a2a1c";
+    ctx.fillRect(0, 0, w, h);
+    const rowH = w / 2 * 0.32; // Flemish pantiles, ~32 cm courses
+    const tw = w / 2 * 0.22;
+    for (let y = 0; y < h; y += rowH) {
+      for (let x = 0; x < w; x += tw) {
+        const v = 0.82 + tileRand() * 0.32;
+        const dirty = tileRand() < 0.18 ? 0.78 : 1;
+        const c = [158, 74, 48].map((k) => Math.round(k * v * dirty));
+        const grad = ctx.createLinearGradient(x, 0, x + tw, 0);
+        grad.addColorStop(0, `rgb(${c[0] * 0.7 | 0},${c[1] * 0.7 | 0},${c[2] * 0.7 | 0})`);
+        grad.addColorStop(0.45, `rgb(${c[0]},${c[1]},${c[2]})`);
+        grad.addColorStop(1, `rgb(${c[0] * 0.8 | 0},${c[1] * 0.8 | 0},${c[2] * 0.8 | 0})`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(x, y + 1, tw, rowH - 3);
+      }
+    }
+    for (let i = 0; i < 26; i++) {
+      ctx.fillStyle = `rgba(40,45,30,${0.05 + tileRand() * 0.07})`;
+      ctx.beginPath();
+      ctx.arc(tileRand() * w, tileRand() * h, 10 + tileRand() * 40, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }, { repeatX: 0.5, repeatY: 0.5 });
+  const tileBump = makeCanvasTexture(512, 512, (ctx, w, h) => {
+    const rowH = w / 2 * 0.32;
+    const tw = w / 2 * 0.22;
+    for (let x = 0; x < w; x++) {
+      const s = 0.5 + 0.5 * Math.sin(((x % tw) / tw) * Math.PI * 2 - Math.PI / 2);
+      const v = Math.round(60 + s * 160);
+      ctx.fillStyle = `rgb(${v},${v},${v})`;
+      ctx.fillRect(x, 0, 1, h);
+    }
+    ctx.fillStyle = "rgba(0,0,0,0.85)";
+    for (let y = 0; y < h; y += rowH) ctx.fillRect(0, y, w, 3);
+  }, { repeatX: 0.5, repeatY: 0.5, srgb: false });
+
+  const slateMat = new THREE.MeshStandardMaterial({
+    map: slateTex,
+    bumpMap: slateBump,
+    bumpScale: 1.2,
+    roughness: 0.62,
+    metalness: 0.0,
+  });
+  const tileMat = new THREE.MeshStandardMaterial({
+    map: tileTex,
+    bumpMap: tileBump,
+    bumpScale: 2.0,
+    roughness: 0.8,
+    metalness: 0.0,
+  });
+
   const roofMat = new THREE.MeshStandardMaterial({
     map: roofTex,
     roughness: 0.85,
@@ -459,8 +612,10 @@ export function createCityMaterials() {
 
   const pedestrianMat = new THREE.MeshStandardMaterial({
     map: cobbleTex,
-    roughness: 0.84,
-    metalness: 0.05,
+    bumpMap: cobbleBump,
+    bumpScale: 1.4,
+    roughness: 0.78,
+    metalness: 0.0,
   });
 
   const parkMat = new THREE.MeshStandardMaterial({
@@ -492,12 +647,15 @@ export function createCityMaterials() {
   });
 
   return {
+    facadeMat,
     brickMat,
     stoneMat,
     ochreMat,
     glassMat,
     shopMat,
     roofMat,
+    slateMat,
+    tileMat,
     roadMat,
     pedestrianMat,
     parkMat,
@@ -508,6 +666,7 @@ export function createCityMaterials() {
     lampPoleMat,
     lampBulbMat,
     setNightEmissive(intensity) {
+      facade.lamps.value = intensity;
       // Keep windows natural during day/sunset, glowing warmly at dusk/night (triggers HDR bloom!)
       brickMat.emissiveIntensity = intensity;
       stoneMat.emissiveIntensity = intensity;
@@ -517,111 +676,4 @@ export function createCityMaterials() {
       lampBulbMat.emissiveIntensity = Math.max(0.15, intensity * 3.2);
     },
   };
-}
-
-// Fjord-flight-inspired procedural atmospheric sky dome with cumulus/cirrus clouds, sun glare & ground bounce
-export function createSkyDome() {
-  const geo = new THREE.SphereGeometry(920, 32, 20);
-  const mat = new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    depthWrite: false,
-    uniforms: {
-      uZenithColor: { value: new THREE.Color(0x1f3a66) },
-      uMidColor: { value: new THREE.Color(0x52739e) },
-      uHorizonSun: { value: new THREE.Color(0xf0a068) },
-      uHorizonAway: { value: new THREE.Color(0x7c93b0) },
-      uGroundBounce: { value: new THREE.Color(0x3a322d) },
-      uSunColor: { value: new THREE.Color(0xffe1aa) },
-      uCloudLit: { value: new THREE.Color(0xffdec2) },
-      uCloudShade: { value: new THREE.Color(0x5a687d) },
-      uSunDir: { value: new THREE.Vector3(0.6, 0.25, 0.5).normalize() },
-      uGlowStrength: { value: 1.0 },
-      uTime: { value: 0.0 },
-    },
-    vertexShader: `
-      varying vec3 vDir;
-      void main() {
-        vDir = normalize(position);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: `
-      uniform vec3 uZenithColor;
-      uniform vec3 uMidColor;
-      uniform vec3 uHorizonSun;
-      uniform vec3 uHorizonAway;
-      uniform vec3 uGroundBounce;
-      uniform vec3 uSunColor;
-      uniform vec3 uCloudLit;
-      uniform vec3 uCloudShade;
-      uniform vec3 uSunDir;
-      uniform float uGlowStrength;
-      uniform float uTime;
-      varying vec3 vDir;
-
-      float hash(vec2 p) {
-        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-      }
-      float noise(vec2 p) {
-        vec2 i = floor(p);
-        vec2 f = fract(p);
-        f = f * f * (3.0 - 2.0 * f);
-        float a = hash(i);
-        float b = hash(i + vec2(1.0, 0.0));
-        float c = hash(i + vec2(0.0, 1.0));
-        float d = hash(i + vec2(1.0, 1.0));
-        return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-      }
-      float fbm(vec2 p) {
-        float v = 0.0;
-        float a = 0.52;
-        for (int i = 0; i < 4; i++) {
-          v += a * noise(p);
-          p = p * 2.13 + vec2(17.1, 31.7);
-          a *= 0.48;
-        }
-        return v;
-      }
-
-      void main() {
-        vec3 rd = normalize(vDir);
-        vec3 sunDir = normalize(uSunDir);
-        float up = max(rd.y, 0.0);
-
-        vec2 flatDir = normalize(rd.xz + vec2(1e-5, 0.0));
-        vec2 sunFlat = normalize(sunDir.xz + vec2(1e-5, 0.0));
-        float side = pow(max(dot(flatDir, sunFlat) * 0.5 + 0.5, 0.0), 3.0);
-
-        vec3 horizon = mix(uHorizonAway, uHorizonSun, side);
-        vec3 col = mix(horizon, uMidColor, smoothstep(0.0, 0.24, up));
-        col = mix(col, uZenithColor, smoothstep(0.08, 0.78, up));
-
-        // Soft sun glare & HDR core (triggers selective bloom!)
-        float mu = max(dot(rd, sunDir), 0.0);
-        float glare = pow(mu, 6.0) * 0.22 + pow(mu, 32.0) * 0.45 + pow(mu, 260.0) * 1.8;
-        col += uSunColor * glare * uGlowStrength;
-        col += uSunColor * exp(-up * 12.0) * side * 0.18 * uGlowStrength;
-
-        // Fair-weather cumulus clouds lit toward the sun
-        if (rd.y > 0.01) {
-          vec2 proj = rd.xz / (up + 0.14);
-          vec2 p = proj * 0.45 + vec2(uTime * 0.008, uTime * 0.004);
-          float d0 = fbm(p);
-          float d1 = fbm(p + sunFlat * 0.08);
-          float body = smoothstep(0.50, 0.74, d0);
-          float lit = clamp((d0 - d1) * 5.5 + 0.52, 0.0, 1.0);
-          vec3 cloudCol = mix(uCloudShade, uCloudLit, lit);
-          cloudCol += uSunColor * pow(mu, 10.0) * body * (1.0 - body) * 2.2 * uGlowStrength;
-          float fade = smoothstep(0.015, 0.22, up);
-          col = mix(col, cloudCol, body * fade * 0.82);
-        } else {
-          // Ground bounce for lower hemisphere (used by PMREM environment map!)
-          col = mix(horizon, uGroundBounce, smoothstep(0.0, -0.35, rd.y));
-        }
-
-        gl_FragColor = vec4(col, 1.0);
-      }
-    `,
-  });
-  return new THREE.Mesh(geo, mat);
 }

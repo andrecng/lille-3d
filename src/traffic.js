@@ -1,4 +1,4 @@
-import * as THREE from "three";
+import * as THREE from "three/webgpu";
 
 const CAR_COLORS = [0x2563eb, 0xdc2626, 0xe2e8f0, 0x1e293b, 0x059669, 0xd97706, 0x7c3aed, 0x475569];
 

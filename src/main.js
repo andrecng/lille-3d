@@ -1,4 +1,4 @@
-import * as THREE from "three";
+import * as THREE from "three/webgpu";
 import "./style.css";
 import {
   LILLE_LANDMARKS,
@@ -7,133 +7,56 @@ import {
   worldToChunk,
   xzToLatLon,
 } from "./coords.js";
-import { createCityMaterials, createSkyDome } from "./textures.js";
+import { createCityMaterials } from "./textures.js";
 import { fetchChunkOsm } from "./osm.js";
-import { buildChunkMesh, disposeChunkGroup } from "./chunkBuilder.js";
+import { buildChunkMesh, disposeChunkGroup, roofsReady } from "./chunkBuilder.js";
+import { createRenderer, pixelRatioFor } from "./lib/renderer.js";
+import { createAtmosphere } from "./lib/atmosphere.js";
+import { createLighting } from "./lib/lighting.js";
+import { createTimeOfDay } from "./lib/timeofday.js";
+import { createNoiseTextures } from "./lib/noise-textures.js";
+import { LILLE_KEYS, TIME_STOPS, createLillePost } from "./look.js";
 import { createCarMesh, createCharacterMesh } from "./entities.js";
 import { resolveBuildingCollisions, resolveCameraWallCollision } from "./collision.js";
 import { drawMapCanvas, findNearestStreetName } from "./minimap.js";
 import { TrafficManager } from "./traffic.js";
-import { createCinematicPost, createSkyEnvBaker } from "./post.js";
+import { SHOTS, shotCamera } from "./shots.js";
 
-// --- Renderer & Scene ---
+// Capture mode: ?shot=<name> pins the camera, ?hud=0 hides the interface
+const urlParams = new URLSearchParams(location.search);
+const SHOT = SHOTS[urlParams.get("shot")] ? shotCamera(SHOTS[urlParams.get("shot")]) : null;
+if (urlParams.get("hud") === "0") document.body.classList.add("no-hud");
+window.__lille = { frames: 0, chunks: 0 };
+
+// --- Renderer & Scene (three.js WebGPU, WebGL2 fallback) ---
 const canvas = document.getElementById("app-canvas");
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+const renderer = await createRenderer({ canvas });
+renderer.setPixelRatio(pixelRatioFor(window.innerWidth, window.innerHeight));
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-// Tone mapping is handled in our HDR cinematic post pass
-renderer.toneMapping = THREE.NoToneMapping;
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.2, 1200);
-const post = createCinematicPost(renderer, scene, camera);
-const bakeSkyEnv = createSkyEnvBaker(renderer);
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.25, 4000);
 
-// --- Sky Dome & Infinite Ground ---
-const skyDome = createSkyDome();
-scene.add(skyDome);
+// One atmosphere (sky dome, aerial haze, environment light) and one sun with cascaded shadows,
+// both driven by a single time-of-day track so sky, haze, light and exposure always agree.
+const noiseTextures = createNoiseTextures();
+const SUN_AZIMUTH = -0.55; // sun to the south-south-west (+Z is south)
+const atmosphere = createAtmosphere({ renderer, scene, textures: noiseTextures, sunAzimuth: SUN_AZIMUTH, haze: 60 });
+const lighting = createLighting({
+  scene, camera, renderer, atmosphere,
+  splits: [14, 45, 140, 420], mapSize: 2048, margin: 260,
+});
+const startT = urlParams.has("time") ? Number(urlParams.get("time")) : 0.22;
+const tod = createTimeOfDay({ keys: LILLE_KEYS, start: startT });
+const post = createLillePost({ renderer, scene, camera });
 
-const materials = createCityMaterials();
+const materials = createCityMaterials({ noiseTexture: noiseTextures.noise });
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(18000, 18000), materials.groundMat);
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
 
-// --- Lights & Time-of-Day Presets ---
-const hemiLight = new THREE.HemisphereLight(0xcfe8ff, 0x4b4640, 0.85);
-scene.add(hemiLight);
-
-const sunLight = new THREE.DirectionalLight(0xfff1d6, 2.2);
-sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(2048, 2048);
-sunLight.shadow.camera.near = 10;
-sunLight.shadow.camera.far = 360;
-const shadowRange = 135;
-sunLight.shadow.camera.left = -shadowRange;
-sunLight.shadow.camera.right = shadowRange;
-sunLight.shadow.camera.top = shadowRange;
-sunLight.shadow.camera.bottom = -shadowRange;
-sunLight.shadow.bias = -0.0005;
-scene.add(sunLight);
-scene.add(sunLight.target);
-
-const TIME_PRESETS = [
-  {
-    name: "Coucher de soleil",
-    skyZenith: 0x1e3864,
-    skyMid: 0x52739e,
-    skyHorizonSun: 0xf2a167,
-    skyHorizonAway: 0x7b92b0,
-    groundBounce: 0x3b312a,
-    cloudLit: 0xffdfc2,
-    cloudShade: 0x5c6a80,
-    sunColor: 0xffc684,
-    fogColor: 0xc99374,
-    fogDensity: 0.00145,
-    sunIntensity: 2.8,
-    sunOffset: new THREE.Vector3(120, 44, 85),
-    hemiSky: 0xffd6b0,
-    hemiGround: 0x3b2f38,
-    hemiIntensity: 0.72,
-    envIntensity: 0.85,
-    glowStrength: 1.15,
-    nightEmissive: 0.22,
-    headlights: 2.2,
-    lift: [0.005, 0.009, 0.02],
-    gain: [1.04, 1.0, 0.95],
-  },
-  {
-    name: "Jour",
-    skyZenith: 0x1e4ea8,
-    skyMid: 0x6298d8,
-    skyHorizonSun: 0xd8ebff,
-    skyHorizonAway: 0xa6c8e8,
-    groundBounce: 0x55524c,
-    cloudLit: 0xffffff,
-    cloudShade: 0x8ea4bd,
-    sunColor: 0xfff8ea,
-    fogColor: 0xb7d4ee,
-    fogDensity: 0.00105,
-    sunIntensity: 3.1,
-    sunOffset: new THREE.Vector3(85, 155, 70),
-    hemiSky: 0xdbeafe,
-    hemiGround: 0x6b635b,
-    hemiIntensity: 0.88,
-    envIntensity: 0.95,
-    glowStrength: 0.75,
-    nightEmissive: 0.0,
-    headlights: 0.0,
-    lift: [0.003, 0.006, 0.012],
-    gain: [1.01, 1.0, 0.99],
-  },
-  {
-    name: "Nuit",
-    skyZenith: 0x050914,
-    skyMid: 0x0f1a30,
-    skyHorizonSun: 0x1b2d4d,
-    skyHorizonAway: 0x121d33,
-    groundBounce: 0x0a0d14,
-    cloudLit: 0x2c4266,
-    cloudShade: 0x0c1322,
-    sunColor: 0x80a8e6,
-    fogColor: 0x0d1628,
-    fogDensity: 0.0022,
-    sunIntensity: 0.75,
-    sunOffset: new THREE.Vector3(-60, 110, -80),
-    hemiSky: 0x283a5c,
-    hemiGround: 0x10141f,
-    hemiIntensity: 0.55,
-    envIntensity: 0.55,
-    glowStrength: 0.4,
-    nightEmissive: 1.65,
-    headlights: 7.5,
-    lift: [0.006, 0.01, 0.024],
-    gain: [1.02, 1.0, 0.98],
-  },
-];
-let timeIndex = 0;
+let timeStop = TIME_STOPS.reduce((best, s, i) => (Math.abs(s.t - startT) < Math.abs(TIME_STOPS[best].t - startT) ? i : best), 0);
 
 // --- Entities & AI Traffic ---
 const character = createCharacterMesh();
@@ -145,9 +68,9 @@ scene.add(car.root);
 const traffic = new TrafficManager(scene, 16);
 
 const player = {
-  x: 0,
+  x: SHOT ? SHOT.eye.x : 0,
   y: 0,
-  z: 0,
+  z: SHOT ? SHOT.eye.z : 0,
   vy: 0,
   yaw: 0,
   walkPhase: 0,
@@ -162,44 +85,30 @@ const carState = {
   steer: 0,
 };
 
-function applyTimePreset(idx) {
-  timeIndex = idx % TIME_PRESETS.length;
-  const p = TIME_PRESETS[timeIndex];
-  const u = skyDome.material.uniforms;
-  u.uZenithColor.value.setHex(p.skyZenith);
-  u.uMidColor.value.setHex(p.skyMid);
-  u.uHorizonSun.value.setHex(p.skyHorizonSun);
-  u.uHorizonAway.value.setHex(p.skyHorizonAway);
-  u.uGroundBounce.value.setHex(p.groundBounce);
-  u.uCloudLit.value.setHex(p.cloudLit);
-  u.uCloudShade.value.setHex(p.cloudShade);
-  u.uSunColor.value.setHex(p.sunColor);
-  u.uSunDir.value.copy(p.sunOffset).normalize();
-  u.uGlowStrength.value = p.glowStrength;
-
-  // Bake PMREM environment map directly from the atmospheric sky!
-  bakeSkyEnv(scene, skyDome);
-  scene.environmentIntensity = p.envIntensity;
-
-  // Exponential aerial-perspective fog
-  scene.fog = new THREE.FogExp2(p.fogColor, p.fogDensity);
-  sunLight.color.setHex(p.sunColor);
-  sunLight.intensity = p.sunIntensity;
-  hemiLight.color.setHex(p.hemiSky);
-  hemiLight.groundColor.setHex(p.hemiGround);
-  hemiLight.intensity = p.hemiIntensity;
-  materials.setNightEmissive(p.nightEmissive);
-  car.setHeadlights(p.headlights);
-
-  post.gradePass.uniforms.uLift.value.set(...p.lift);
-  post.gradePass.uniforms.uGain.value.set(...p.gain);
-
-  document.getElementById("time-btn").textContent = p.name;
+function applyTime() {
+  const p = tod.params;
+  atmosphere.apply(p);
+  lighting.apply(p);
+  renderer.toneMappingExposure = p.exposure;
+  materials.setNightEmissive(p.lamps * 1.65);
+  car.setHeadlights(p.lamps * 7.5);
 }
-applyTimePreset(0);
+
+function setTimeStop(idx) {
+  timeStop = (idx + TIME_STOPS.length) % TIME_STOPS.length;
+  tod.set(TIME_STOPS[timeStop].t);
+  applyTime();
+  atmosphere.update(0, tod.params, true);
+  document.getElementById("time-btn").textContent = TIME_STOPS[timeStop].name;
+}
+applyTime();
+atmosphere.update(0, tod.params, true);
+document.getElementById("time-btn").textContent = TIME_STOPS[timeStop].name;
+await roofsReady;
 
 // --- Chunk Streaming Manager ---
 const loadedChunks = new Map();
+const claimedBuildingIds = new Set(); // ways shared by two chunks are built once
 const pendingChunks = new Set();
 const failedChunks = new Map();
 const STREAM_RADIUS = 1;
@@ -233,7 +142,7 @@ function requestChunk(cx, cz) {
 
   fetchChunkOsm(cx, cz)
     .then((osmData) => {
-      const built = buildChunkMesh(osmData, materials);
+      const built = buildChunkMesh(osmData, materials, claimedBuildingIds);
       scene.add(built.group);
       loadedChunks.set(key, { cx, cz, ...built });
       failedChunks.delete(key);
@@ -267,6 +176,7 @@ function pumpChunkStreaming(force = false) {
     if (Math.abs(chunk.cx - cx) > UNLOAD_RADIUS || Math.abs(chunk.cz - cz) > UNLOAD_RADIUS) {
       scene.remove(chunk.group);
       disposeChunkGroup(chunk.group);
+      for (const id of chunk.claimedIds || []) claimedBuildingIds.delete(id);
       loadedChunks.delete(k);
     }
   }
@@ -340,7 +250,7 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyF" || e.code === "KeyE") {
     toggleCar();
   } else if (e.code === "KeyT") {
-    applyTimePreset(timeIndex + 1);
+    setTimeStop(timeStop + 1);
   } else if (e.code === "KeyR") {
     summonCar();
   } else if (e.code === "KeyV") {
@@ -496,7 +406,7 @@ document.getElementById("cam-btn").addEventListener("click", (e) => {
   e.target.blur();
 });
 document.getElementById("time-btn").addEventListener("click", (e) => {
-  applyTimePreset(timeIndex + 1);
+  setTimeStop(timeStop + 1);
   e.target.blur();
 });
 document.getElementById("car-btn").addEventListener("click", (e) => {
@@ -517,8 +427,9 @@ document.getElementById("map-close-btn").addEventListener("click", () => {
 window.addEventListener("resize", () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
+  renderer.setPixelRatio(pixelRatioFor(window.innerWidth, window.innerHeight));
   renderer.setSize(window.innerWidth, window.innerHeight);
-  post.resize(window.innerWidth, window.innerHeight);
+  lighting.cameraChanged();
 });
 
 // Initial chunk stream
@@ -527,6 +438,7 @@ setInterval(() => pumpChunkStreaming(false), 1200);
 
 // --- Main Loop ---
 let lastTime = performance.now();
+let lastFov = camera.fov;
 let fpsFrames = 0;
 let fpsAccum = 0;
 let streetTimer = 0;
@@ -534,7 +446,7 @@ const desiredCamPos = new THREE.Vector3();
 const desiredLookAt = new THREE.Vector3();
 
 function tick(now) {
-  requestAnimationFrame(tick);
+  now = now ?? performance.now();
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
 
@@ -663,16 +575,8 @@ function tick(now) {
   car.root.rotation.y = carState.yaw;
   car.updateVisuals(carState.steer, carState.speed, dt);
 
-  // Drift clouds gently & keep sky dome centered on player
-  skyDome.material.uniforms.uTime.value = now * 0.001;
-  skyDome.position.set(player.x, 0, player.z);
-  const preset = TIME_PRESETS[timeIndex];
-  sunLight.position.set(
-    player.x + preset.sunOffset.x,
-    preset.sunOffset.y,
-    player.z + preset.sunOffset.z
-  );
-  sunLight.target.position.set(player.x, 0, player.z);
+  // Sky, haze and light follow the hour
+  atmosphere.update(dt, tod.params);
 
   // --- GTA Multi-Mode Camera + Wall Collision ---
   const mode = CAMERA_MODES[camModeIndex].id;
@@ -776,7 +680,24 @@ function tick(now) {
     );
   }
 
+  if (SHOT) {
+    character.root.visible = false;
+    car.root.visible = false;
+    camera.fov = SHOT.fov;
+    camera.updateProjectionMatrix();
+    camera.position.set(SHOT.eye.x, SHOT.eye.y, SHOT.eye.z);
+    camera.lookAt(SHOT.look.x, SHOT.look.y, SHOT.look.z);
+  }
+  atmosphere.dome.position.copy(camera.position);
+  if (camera.fov !== lastFov) {
+    lastFov = camera.fov;
+    lighting.cameraChanged();
+  }
+  window.__lille.frames++;
+  window.__lille.chunks = loadedChunks.size;
+
+  lighting.beforeRender();
   post.render();
 }
 
-requestAnimationFrame(tick);
+renderer.setAnimationLoop(tick);
