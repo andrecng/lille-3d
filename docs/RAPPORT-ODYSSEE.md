@@ -62,6 +62,9 @@
 
 **Si neko coince** : la doc est https://neko.m1k1o.net (images `nvidia-*`). Vérifier `docker logs neko`, l'IP publique (`NEKO_WEBRTC_NAT1TO1`) et les ports UDP.
 
+### 3.1 bis Alternative retenue cette nuit : Google Colab (sans UpCloud)
+Ouvrir https://colab.research.google.com/github/andrecng/lille-3d/blob/odyssee/ops/colab/odyssee-rendus.ipynb → type d'exécution GPU (A100/L4) → Tout exécuter. Résultats dans Drive `Odyssee-rendus/` : `osm.zip` (à dézipper dans `public/` puis commit) et les 6 plans `.mp4`. Colab ne sert pas pour la démo en direct (pas fait pour héberger un flux) : la démo se joue sur le PC.
+
 ### 3.2 Publier
 - `npm run bake` (sur une machine avec internet, ou le serveur UpCloud) → commit `public/osm/`.
 - Fusionner `odyssee` dans `main` **après** avoir vérifié avec la discussion qui travaille sur le rendu (`facade.js`, `roofs.js`, éclairage). Conflits possibles seulement dans `src/main.js` et `src/osm.js` (quelques lignes).
