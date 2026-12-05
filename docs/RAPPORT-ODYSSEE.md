@@ -47,7 +47,10 @@
 1. André se connecte lui-même (mot de passe jamais saisi par une IA).
 2. Créer un serveur : *Cloud Servers → Deploy* → zone la plus proche de Lille (Francfort `de-fra1` ou Amsterdam `nl-ams1`, sinon celle qui a des RTX Pro 6000) → plan **GPU RTX Pro 6000** → modèle **GPU Ubuntu** → clé SSH d'André. **Montrer le prix horaire à André et attendre son « oui » avant de cliquer Deploy.**
 3. Pare-feu : ouvrir TCP 8080, TCP 8090, UDP 52000-52100.
-4. Dans la console web du serveur (ou SSH), en root :
+4. **Le plus simple** : dans le champ *Initialization script* de la page de création, coller seulement cette URL (UpCloud télécharge et exécute le script au premier démarrage) :
+   `https://raw.githubusercontent.com/andrecng/lille-3d/odyssee/ops/upcloud/setup.sh`
+   Suivi : `ssh root@IP tail -f /var/log/odyssee-setup.log` (15-25 min). Mot de passe neko : `ssh root@IP cat /root/neko-password.txt`.
+   Sinon, à la main dans la console web du serveur (ou SSH), en root :
    ```bash
    curl -fsSL https://raw.githubusercontent.com/andrecng/lille-3d/odyssee/ops/upcloud/setup.sh | NEKO_PASSWORD='choisir-un-mot-de-passe' bash
    ```
@@ -127,6 +130,7 @@ Questions probables du jury et réponses courtes : *« Les élèves apprennent-i
 
 ## 6. Journal (à compléter par qui reprend)
 
+- **Bloqué (6 déc., 0 h 35)** : le compte UpCloud est en essai. Les GPU sont verrouillés tant que le compte n'est pas passé en compte complet avec un paiement d'au moins 50 % du montant demandé par UpCloud. Seul André peut faire ce paiement. Prix vus : RTX Pro 6000 à 1,65 €/h (1 GPU, 16 cœurs, 80 Go). Zone proposée par défaut : FI-HEL2 (Helsinki).
 - [ ] Machine UpCloud créée (type, zone, prix/h) :
 - [ ] `setup.sh` passé sans erreur :
 - [ ] Démo via neko : FPS / p95 / ressenti :
