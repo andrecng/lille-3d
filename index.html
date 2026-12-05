@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lille 3D — Open World OSM</title>
+  </head>
+  <body>
+    <canvas id="app-canvas"></canvas>
+
+    <!-- HUD -->
+    <div id="hud">
+      <div class="hud-top-left">
+        <div class="brand">
+          <span class="dot"></span>
+          <span>LILLE 3D</span>
+          <span class="badge" id="fps-badge">60 FPS</span>
+        </div>
+        <div class="status-line" id="location-label">Grand'Place · Centre</div>
+        <div class="street-pill" id="street-label">Place du Général-de-Gaulle</div>
+        <div class="status-sub" id="stream-status">Chargement des rues OpenStreetMap…</div>
+        <div class="controls-row">
+          <select id="teleport-select" title="Téléportation rapide">
+            <option value="grandplace">Grand'Place (Centre)</option>
+            <option value="vieuxlille">Vieux-Lille (Cathédrale)</option>
+            <option value="euralille">Euralille / Gare Lille-Flandres</option>
+            <option value="citadelle">Citadelle / Deûle</option>
+            <option value="beauxarts">Palais des Beaux-Arts</option>
+            <option value="wazemmes">Wazemmes (Marché)</option>
+            <option value="vauban">Vauban / Catho</option>
+          </select>
+          <button id="cam-btn" title="Changer la caméra (V)">Cam : 3e pers.</button>
+          <button id="time-btn" title="Changer l'heure (T)">Coucher de soleil</button>
+          <button id="car-btn" title="Rappeler la voiture (R)">Voiture (R)</button>
+          <button id="map-btn" title="Carte des rues (M)">Carte (M)</button>
+        </div>
+      </div>
+
+      <div class="hud-top-right">
+        <div class="minimap-wrap" id="minimap-wrap" title="Cliquer ou appuyer sur M pour agrandir">
+          <canvas id="minimap" width="210" height="210"></canvas>
+          <div class="minimap-north">N</div>
+          <div class="minimap-hint">M · Carte</div>
+        </div>
+        <div class="coords-pill" id="coords-pill">50.6369, 3.0635</div>
+      </div>
+
+      <div class="hud-bottom-left">
+        <div class="help-card">
+          <div><kbd>Z/W</kbd><kbd>Q/A</kbd><kbd>S</kbd><kbd>D</kbd> ou Flèches : Bouger / Conduire</div>
+          <div><kbd>F</kbd> / <kbd>E</kbd> : Voiture &nbsp;·&nbsp; <kbd>V</kbd> : Caméra &nbsp;·&nbsp; <kbd>M</kbd> : Grande carte</div>
+          <div><kbd>Shift</kbd> : Sprint &nbsp;·&nbsp; <kbd>Espace</kbd> : Saut / Frein à main &nbsp;·&nbsp; <kbd>T</kbd> : Heure</div>
+          <div><kbd>Clic</kbd> : Tourner caméra &nbsp;·&nbsp; <kbd>Molette</kbd> : Zoom &nbsp;·&nbsp; <kbd>R</kbd> : Rappeler voiture</div>
+        </div>
+      </div>
+
+      <div class="hud-bottom-right">
+        <div class="mode-pill" id="mode-pill">À PIED</div>
+        <div class="speed-card" id="speed-card" style="display: none;">
+          <span id="speed-val">0</span>
+          <span class="speed-unit">km/h</span>
+        </div>
+      </div>
+
+      <div class="prompt-banner" id="prompt-banner" style="display: none;">
+        Appuie sur <kbd>F</kbd> pour monter dans la voiture
+      </div>
+    </div>
+
+    <!-- Fullscreen Interactive Street Map Modal (M) -->
+    <div id="map-modal" class="map-modal" style="display: none;">
+      <div class="map-modal-card">
+        <div class="map-modal-header">
+          <div>
+            <strong>Carte de Lille (OpenStreetMap)</strong>
+            <span class="map-modal-sub">Clique n'importe où sur la carte pour t'y téléporter</span>
+          </div>
+          <button id="map-close-btn">Fermer (M)</button>
+        </div>
+        <canvas id="fullmap" width="760" height="540"></canvas>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
