@@ -137,12 +137,43 @@ function pointInRing([lat, lon], ring) {
   return inside;
 }
 
+// Chunks pre-downloaded by tools/bake-osm.mjs into public/osm/ load from our own server first:
+// the demo never depends on OpenStreetMap or on the venue's wifi.
+let bakedIndex = null;
+function loadBakedIndex() {
+  bakedIndex ??= fetch("/osm/index.json")
+    .then((r) => (r.ok ? r.json() : { chunks: [] }))
+    .then((j) => new Set(j.chunks || []))
+    .catch(() => new Set());
+  return bakedIndex;
+}
+
+async function fetchBaked(cx, cz) {
+  const index = await loadBakedIndex();
+  const name = `${cx}_${cz}`;
+  if (!index.has(name)) return null;
+  try {
+    const res = await fetch(`/osm/${name}.json`);
+    if (!res.ok) return null;
+    const json = await res.json();
+    return json.elements?.length ? parseOsmResponse(json) : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchChunkOsm(cx, cz) {
   const key = chunkKey(cx, cz);
   if (memoryCache.has(key)) return memoryCache.get(key);
   if (inFlight.has(key)) return inFlight.get(key);
 
   const promise = (async () => {
+    const baked = await fetchBaked(cx, cz);
+    if (baked) {
+      memoryCache.set(key, baked);
+      return baked;
+    }
+
     // Instant local seed for Grand'Place (0,0) if pre-fetched
     if (cx === 0 && cz === 0) {
       try {

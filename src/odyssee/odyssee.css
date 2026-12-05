@@ -1,0 +1,104 @@
+/* Odyssée — placeholder look, to be replaced by the mockups. Big type for the projector, one thing per screen. */
+#ody {
+  --night: rgba(9, 16, 36, 0.78);
+  --line: rgba(232, 196, 120, 0.28);
+  --gold: #e8c478;
+  --text: #f3efe6;
+  --muted: #b8bfd0;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 30;
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--text);
+}
+#ody h1, #ody h2 { font-family: "Fraunces", "Iowan Old Style", Georgia, serif; font-weight: 600; margin: 0.3em 0; line-height: 1.15; }
+#ody h1 { font-size: clamp(26px, 2.6vw, 42px); }
+#ody h2 { font-size: 22px; }
+#ody kbd { font: 600 12px/1 ui-monospace, monospace; padding: 3px 6px; border-radius: 5px; background: rgba(255,255,255,0.12); margin-left: 6px; }
+#ody button { pointer-events: auto; font: 600 17px/1 inherit; color: var(--text); background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); border-radius: 999px; padding: 14px 22px; cursor: pointer; transition: transform .15s, background .15s; }
+#ody button:hover { background: rgba(255,255,255,0.16); transform: translateY(-1px); }
+#ody .ody-primary { background: var(--gold); color: #1a1408; border-color: var(--gold); }
+#ody .ody-primary:hover { background: #f3d696; }
+
+.ody-compass { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 999px; background: var(--night); border: 1px solid var(--line); backdrop-filter: blur(14px); font-size: 17px; white-space: nowrap; }
+.ody-arrow { display: inline-block; color: var(--gold); transition: transform .2s linear; }
+.ody-dot { width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 12px currentColor; }
+.ody-hint { position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); padding: 9px 16px; border-radius: 999px; background: rgba(9,16,36,0.55); color: var(--muted); font-size: 14px; backdrop-filter: blur(8px); }
+
+.ody-steps { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; padding: 6px; border-radius: 999px; background: var(--night); border: 1px solid var(--line); backdrop-filter: blur(14px); }
+.ody-steps span { padding: 8px 14px; border-radius: 999px; font-size: 15px; color: var(--muted); }
+.ody-steps span.done { color: var(--gold); }
+.ody-steps span.on { background: var(--gold); color: #1a1408; font-weight: 700; }
+
+.ody-panel { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 80px 24px 24px; }
+.ody-panel.ody-agents { justify-content: flex-end; align-items: stretch; }
+.ody-panel.ody-council, .ody-panel.ody-consequence, .ody-panel.ody-profile { background: radial-gradient(ellipse at center, rgba(5,10,24,0.35), rgba(5,10,24,0.7)); }
+.ody-card, .ody-side, .ody-council { pointer-events: auto; background: var(--night); border: 1px solid var(--line); border-radius: 26px; backdrop-filter: blur(20px) saturate(1.2); box-shadow: 0 30px 80px rgba(0,0,0,0.35); animation: ody-in .35s cubic-bezier(.2,.9,.3,1); }
+.ody-card { max-width: 620px; padding: 34px 38px; }
+.ody-card.ody-wide { max-width: 760px; text-align: center; }
+.ody-side { width: min(440px, 92vw); padding: 26px; overflow-y: auto; }
+.ody-council { width: min(1180px, 96vw); padding: 30px 34px; }
+@keyframes ody-in { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+
+.ody-chip { display: inline-block; padding: 6px 12px; border-radius: 999px; font-size: 14px; font-weight: 700; color: var(--c); border: 1px solid var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
+.ody-kicker { margin: 0; color: var(--gold); font-size: 14px; letter-spacing: .16em; text-transform: uppercase; font-weight: 700; }
+.ody-sponsor { color: var(--muted); font-size: 15px; margin: 0 0 18px; }
+.ody-sponsor em { opacity: .7; }
+.ody-problem { font-size: 21px; line-height: 1.45; margin: 0 0 14px; }
+.ody-team { color: var(--muted); font-size: 15px; }
+.ody-actions { display: flex; gap: 12px; margin-top: 24px; flex-wrap: wrap; justify-content: inherit; }
+.ody-wide .ody-actions { justify-content: center; }
+
+.ody-plan { list-style: none; padding: 0; margin: 16px 0 0; display: flex; flex-direction: column; gap: 10px; }
+.ody-plan li { padding: 14px 16px; border-radius: 16px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); display: flex; flex-direction: column; gap: 4px; animation: ody-in .4s ease; }
+.ody-plan li b { font-size: 12px; color: var(--gold); text-transform: uppercase; letter-spacing: .08em; }
+.ody-plan li strong { font-size: 17px; }
+.ody-plan li span { font-size: 14px; color: var(--muted); line-height: 1.4; }
+.ody-plan li.stop { border-color: var(--gold); background: rgba(232,196,120,0.1); }
+.ody-stop { margin-top: 16px; padding: 18px; border-radius: 18px; border: 1px dashed var(--gold); text-align: center; }
+.ody-stop p { font-size: 18px; margin: 0 0 12px; }
+
+.ody-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin: 20px 0; }
+#ody .ody-option { border-radius: 20px; padding: 20px; text-align: left; display: flex; flex-direction: column; gap: 8px; font-weight: 400; line-height: 1.35; }
+.ody-option strong { font-size: 19px; }
+.ody-option > span { font-size: 15px; color: var(--muted); }
+.ody-key { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: #1a1408 !important; font-weight: 800; }
+.ody-effects { display: flex; flex-wrap: wrap; gap: 6px; }
+.ody-effects i { font-style: normal; font-size: 13px; padding: 3px 8px; border-radius: 999px; }
+.ody-effects i.up { background: rgba(127,209,139,0.18); color: #9fe0a9; }
+.ody-effects i.down { background: rgba(232,115,106,0.18); color: #f0a39c; }
+.ody-bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,0.08); overflow: hidden; }
+.ody-bar span { display: block; height: 100%; background: var(--gold); transition: width .5s ease; }
+.ody-count { font-size: 14px; color: var(--gold) !important; font-weight: 700; }
+.ody-council-foot { display: flex; align-items: center; gap: 24px; }
+.ody-qr { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.ody-qr img { width: 120px; height: 120px; border-radius: 12px; background: #fff; }
+.ody-feed { flex: 1; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+.ody-feed b { color: var(--gold); }
+
+.ody-story { font-size: 22px; line-height: 1.5; }
+.ody-heritage { display: inline-block; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--gold); color: var(--gold); font-weight: 700; }
+.ody-constellation { width: 340px; max-width: 80vw; margin: 10px auto; display: block; overflow: visible; }
+.ody-constellation polygon { fill: rgba(232,196,120,0.18); stroke: var(--gold); stroke-width: 1.5; }
+.ody-constellation circle { fill: var(--gold); }
+.ody-constellation text { fill: var(--text); font-size: 11px; text-anchor: middle; dominant-baseline: middle; }
+
+/* Odyssée mode hides the open-world toys: the jury must see a school, not a driving game. */
+body.odyssee #hud .hud-top-left .controls-row,
+body.odyssee #hud .hud-bottom-left,
+body.odyssee #hud .hud-bottom-right,
+body.odyssee #hud #prompt-banner,
+body.odyssee #hud .coords-pill,
+body.odyssee #hud .brand .badge { display: none !important; }
+body.odyssee.perf #hud .brand .badge { display: inline-flex !important; }
+body.flying #ody .ody-hint { display: none; }
+
+@media (max-width: 700px) {
+  .ody-compass { font-size: 13px; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }
+  .ody-steps span { padding: 6px 8px; font-size: 12px; }
+  .ody-card { padding: 24px; }
+  .ody-council-foot { flex-direction: column; }
+}
+
+body.no-hud #ody { display: none !important; }

@@ -1,0 +1,188 @@
+{
+  "_note": "Toutes les quêtes et tous les commanditaires sont fictifs, pour la démo. Une quête = un objet. 'playable' = parcours complet (agents + Conseil + conséquence). 'snap' = 'water' recale la balise sur la berge la plus proche une fois la zone chargée.",
+  "types": {
+    "enqueter": { "label": "Enquêter", "skill": "Questionner", "color": "#5ec8f2", "icon": "loupe" },
+    "construire": { "label": "Construire", "skill": "Créer", "color": "#f2b84b", "icon": "outil" },
+    "arbitrer": { "label": "Arbitrer", "skill": "Décider", "color": "#e8736a", "icon": "balance" },
+    "rassembler": { "label": "Rassembler", "skill": "Coopérer", "color": "#7fd18b", "icon": "mains" },
+    "transmettre": { "label": "Transmettre", "skill": "Laisser une trace", "color": "#b39af0", "icon": "parchemin" }
+  },
+  "agents": [
+    { "id": "ingenieure", "name": "Nora", "role": "Ingénieure" },
+    { "id": "chercheur", "name": "Soren", "role": "Chercheur" },
+    { "id": "designer", "name": "Mila", "role": "Designer" },
+    { "id": "juriste", "name": "Thémis", "role": "Juriste" }
+  ],
+  "roles": [
+    { "id": "capitaine", "name": "Capitaine", "mission": "Fait avancer l'équipe vers une décision." },
+    { "id": "sceptique", "name": "Sceptique", "mission": "Cherche la faille dans chaque option." },
+    { "id": "voix_habitants", "name": "Voix des habitants", "mission": "Parle pour ceux qui vivent ici." },
+    { "id": "gardien_futur", "name": "Gardien du futur", "mission": "Pense à ceux qui viendront après." }
+  ],
+  "quests": [
+    {
+      "id": "deule-baignable",
+      "title": "Rendre la Deûle baignable d'ici 2030",
+      "type": "construire",
+      "sponsor": "Ville de Lille",
+      "place": "Quai de la Deûle · Champ de Mars",
+      "lat": 50.6392,
+      "lon": 3.0512,
+      "snap": "water",
+      "problem": "La Deûle traverse Lille, mais personne ne peut s'y baigner : orages, péniches et vieux sédiments industriels.",
+      "team": ["Inès", "Léo", "Samira", "Noah"],
+      "playable": true,
+      "scenario": {
+        "steps": [
+          { "id": "s1", "agent": "chercheur", "title": "Cartographie de la pollution", "summary": "3 points de rejet pluvial causent 72 % des pics de pollution après un orage. Les zones calmes se prêtent à une filtration par les plantes.", "decision_required": false },
+          { "id": "s2", "agent": "ingenieure", "title": "Bassin filtré sur ponton flottant", "summary": "Un bassin modulaire de 50 m, alimenté par des roseaux filtrants, avec des capteurs consultables depuis le quai.", "decision_required": false },
+          { "id": "s3", "agent": "designer", "title": "Berges rafraîchies et ouvertes à tous", "summary": "Gradins en bois local, douches solaires et rampes d'accès qui relient les quartiers populaires au bord de l'eau.", "decision_required": false },
+          { "id": "s4", "agent": "juriste", "title": "Le budget ne suffit pas pour tout", "summary": "La phase 1 ne peut pas tout financer. Ce n'est pas aux agents de choisir qui aura accès à l'eau.", "decision_required": true },
+          { "id": "s5", "agent": "designer", "title": "Première saison de baignade", "summary": "Ouverture surveillée avec les écoles riveraines et un carnet d'entretien tenu par les élèves.", "decision_required": false }
+        ],
+        "decision": {
+          "question": "Comment ouvrir la baignade sur la Deûle dès la phase 1 ?",
+          "options": [
+            { "id": "A", "title": "3 petits bassins gratuits, un par quartier", "description": "Le budget est réparti en 3 pontons accessibles à pied, entretenus par les habitants.", "effects": { "qualiteVie": 16, "environnement": 10, "budget": -12, "inegalites": 18 }, "story": "En 2036, la Deûle est la plage populaire de Lille : chaque quartier a son accès libre à l'eau." },
+            { "id": "B", "title": "Dépolluer d'abord, baigner en 2029", "description": "80 % du budget pour dépolluer les berges en profondeur avant d'ouvrir au public.", "effects": { "qualiteVie": 6, "environnement": 24, "budget": -6, "inegalites": 4 }, "story": "En 2036, la biodiversité a triplé, mais les habitants ont attendu trois étés caniculaires de plus." },
+            { "id": "C", "title": "Une grande piscine fluviale au centre", "description": "Un équipement emblématique cofinancé, payant hors créneaux scolaires.", "effects": { "qualiteVie": 12, "environnement": 4, "budget": 12, "inegalites": -14 }, "story": "En 2036, le site attire toute la métropole, mais les quartiers éloignés se sentent exclus de la rivière." }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ilots-chaleur",
+      "title": "Où fait-il trop chaud à Lille en été ?",
+      "type": "enqueter",
+      "sponsor": "Métropole européenne de Lille",
+      "place": "Place du Théâtre",
+      "lat": 50.6374,
+      "lon": 3.0658,
+      "problem": "Certaines rues gagnent 6 °C de plus que d'autres pendant les canicules. Personne ne sait exactement lesquelles.",
+      "playable": false
+    },
+    {
+      "id": "pollution-source",
+      "title": "D'où vient la pollution de la Deûle ?",
+      "type": "enqueter",
+      "sponsor": "Agence de l'eau Artois-Picardie",
+      "place": "Port de Lille",
+      "lat": 50.6268,
+      "lon": 3.0382,
+      "problem": "Les mesures montent après chaque orage. Il faut remonter les tuyaux, les fossés et les usines pour trouver la source.",
+      "playable": false
+    },
+    {
+      "id": "vivant-citadelle",
+      "title": "Compter le vivant du bois de Boulogne",
+      "type": "enqueter",
+      "sponsor": "Muséum d'histoire naturelle de Lille",
+      "place": "Citadelle · Bois de Boulogne",
+      "lat": 50.6418,
+      "lon": 3.0442,
+      "problem": "Combien d'espèces vivent encore au cœur de la ville ? Le dernier inventaire date de 15 ans.",
+      "playable": false
+    },
+    {
+      "id": "toit-potager",
+      "title": "Un potager sur les toits de la gare",
+      "type": "construire",
+      "sponsor": "SNCF Gares & Connexions",
+      "place": "Gare Lille-Flandres",
+      "lat": 50.6365,
+      "lon": 3.0703,
+      "problem": "Des milliers de mètres carrés de toits inutiles au-dessus de 20 millions de voyageurs par an.",
+      "playable": false
+    },
+    {
+      "id": "friche-fives",
+      "title": "Que faire de la friche de Fives ?",
+      "type": "arbitrer",
+      "sponsor": "Ville de Lille",
+      "place": "Fives",
+      "lat": 50.6331,
+      "lon": 3.0878,
+      "problem": "Logements, parc ou ateliers : il n'y a pas la place pour tout, et chaque choix laisse quelqu'un de côté.",
+      "playable": false
+    },
+    {
+      "id": "pietons-vieux-lille",
+      "title": "Faut-il fermer le Vieux-Lille aux voitures ?",
+      "type": "arbitrer",
+      "sponsor": "Ville de Lille",
+      "place": "Vieux-Lille · Cathédrale",
+      "lat": 50.6401,
+      "lon": 3.0623,
+      "problem": "Les commerçants ont peur, les riverains veulent respirer, les livreurs doivent passer.",
+      "playable": false
+    },
+    {
+      "id": "zero-dechet-wazemmes",
+      "title": "Un marché de Wazemmes sans déchets",
+      "type": "arbitrer",
+      "sponsor": "Association des commerçants de Wazemmes",
+      "place": "Marché de Wazemmes",
+      "lat": 50.6269,
+      "lon": 3.0497,
+      "problem": "Chaque dimanche, 4 tonnes de déchets. Interdire, taxer ou réorganiser : qui paie l'effort ?",
+      "playable": false
+    },
+    {
+      "id": "cours-oasis",
+      "title": "Transformer les cours d'école en oasis",
+      "type": "rassembler",
+      "sponsor": "Fédération des parents d'élèves du Nord",
+      "place": "Wazemmes",
+      "lat": 50.6292,
+      "lon": 3.0560,
+      "problem": "Le bitume des cours monte à 50 °C. Il faut convaincre parents, profs et mairie de tout changer ensemble.",
+      "playable": false
+    },
+    {
+      "id": "velo-college",
+      "title": "Un trajet à vélo sûr pour chaque collégien",
+      "type": "rassembler",
+      "sponsor": "Association Droit au vélo",
+      "place": "Vauban",
+      "lat": 50.6332,
+      "lon": 3.0458,
+      "problem": "La moitié des collégiens habitent à moins de 3 km de leur collège, mais presque aucun n'y va à vélo.",
+      "playable": false
+    },
+    {
+      "id": "memoire-ouvriere",
+      "title": "Raconter la mémoire ouvrière de Lille",
+      "type": "transmettre",
+      "sponsor": "Archives municipales de Lille",
+      "place": "Grand'Place",
+      "lat": 50.6362,
+      "lon": 3.0627,
+      "problem": "Les derniers témoins des filatures disparaissent. Leurs histoires doivent passer à ceux qui viennent.",
+      "playable": false
+    },
+    {
+      "id": "bienvenue-lille",
+      "title": "Accueillir les nouveaux arrivants",
+      "type": "transmettre",
+      "sponsor": "Palais des Beaux-Arts",
+      "place": "Place de la République",
+      "lat": 50.6311,
+      "lon": 3.0632,
+      "problem": "Chaque année, des centaines de familles arrivent à Lille sans parler la langue ni connaître la ville.",
+      "playable": false
+    },
+    {
+      "id": "serre-mars",
+      "title": "Concevoir la première serre habitable sur Mars",
+      "type": "construire",
+      "sponsor": "Agence spatiale (fictive)",
+      "place": "Dernière frontière",
+      "lat": null,
+      "lon": null,
+      "locked": true,
+      "unlock": "Débloquée après 3 quêtes terrestres",
+      "problem": "Faire pousser de quoi nourrir 6 personnes à 225 millions de km de la Terre.",
+      "playable": false
+    }
+  ]
+}

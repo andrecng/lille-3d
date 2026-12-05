@@ -23,11 +23,18 @@ import { resolveBuildingCollisions, resolveCameraWallCollision } from "./collisi
 import { drawMapCanvas, findNearestStreetName } from "./minimap.js";
 import { TrafficManager } from "./traffic.js";
 import { SHOTS, shotCamera } from "./shots.js";
+import { initOdyssee } from "./odyssee/index.js";
+import { createPerfMonitor } from "./odyssee/perf.js";
 
 // Capture mode: ?shot=<name> pins the camera, ?hud=0 hides the interface
 const urlParams = new URLSearchParams(location.search);
 const SHOT = SHOTS[urlParams.get("shot")] ? shotCamera(SHOTS[urlParams.get("shot")]) : null;
 if (urlParams.get("hud") === "0") document.body.classList.add("no-hud");
+// Odyssée is the default; ?libre=1 brings back the open-world toys (car, traffic, time button).
+const ODYSSEE = urlParams.get("libre") !== "1";
+if (ODYSSEE) document.body.classList.add("odyssee");
+// ?render=1: no animation loop, frames are stepped from outside (tools/render-video.mjs) with a fixed dt.
+const RENDER_MODE = urlParams.get("render") === "1";
 window.__lille = { frames: 0, chunks: 0 };
 
 // --- Renderer & Scene (three.js WebGPU, WebGL2 fallback) ---
@@ -39,6 +46,7 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 const dynRes = createDynamicResolution({
   quality,
   apply: (pr) => {
+    if (RENDER_MODE) pr = 1; // the video sets the canvas size itself
     renderer.setPixelRatio(pr);
     renderer.setSize(window.innerWidth, window.innerHeight);
   },
@@ -74,8 +82,9 @@ scene.add(character.root);
 
 const car = createCarMesh();
 scene.add(car.root);
+car.root.visible = !ODYSSEE;
 
-const traffic = new TrafficManager(scene, 16);
+const traffic = new TrafficManager(scene, ODYSSEE ? 0 : 16);
 
 const player = {
   x: SHOT ? SHOT.eye.x : -6, // start on the square, south of the fountain
@@ -121,8 +130,9 @@ const loadedChunks = new Map();
 const claimedBuildingIds = new Set(); // ways shared by two chunks are built once
 const pendingChunks = new Set();
 const failedChunks = new Map();
-const STREAM_RADIUS = 1;
-const UNLOAD_RADIUS = 2;
+// ?stream=N widens the loaded area (the 4K video flies high and sees far); 1 keeps the live demo light.
+const STREAM_RADIUS = Math.max(1, Math.min(4, Number(urlParams.get("stream")) || 1));
+const UNLOAD_RADIUS = STREAM_RADIUS + 1;
 const MAX_CONCURRENT_FETCHES = 2;
 let activeFetches = 0;
 let currentChunkKey = "";
@@ -365,6 +375,7 @@ function isJump() {
 }
 
 function toggleCar() {
+  if (ODYSSEE) return;
   if (player.inCar) {
     player.inCar = false;
     player.x = carState.x - Math.cos(carState.yaw) * 2.3;
@@ -384,7 +395,7 @@ function toggleCar() {
 }
 
 function summonCar() {
-  if (player.inCar) return;
+  if (player.inCar || ODYSSEE) return;
   carState.x = player.x - Math.sin(camState.yaw) * 3.6;
   carState.z = player.z - Math.cos(camState.yaw) * 3.6;
   carState.yaw = player.yaw;
@@ -479,6 +490,17 @@ window.addEventListener("resize", () => {
   lighting.cameraChanged();
 });
 
+// --- Odyssée: quests, agents, Council, consequences ---
+const ody = initOdyssee({
+  scene,
+  player,
+  teleportToXZ,
+  onFlightChange: (on) => document.body.classList.toggle("flying", on),
+});
+const perf = createPerfMonitor({ renderer, enabled: urlParams.get("perf") === "1" });
+window.__lille.ody = ody;
+window.__lille.teleport = (x, z) => teleportToXZ(x, z);
+
 // Initial chunk stream
 pumpChunkStreaming(true);
 setInterval(() => pumpChunkStreaming(false), 1200);
@@ -490,6 +512,7 @@ let lastFrameAt = performance.now();
 let fpsFrames = 0;
 let fpsAccum = 0;
 let streetTimer = 0;
+let minimapTimer = 0;
 const desiredCamPos = new THREE.Vector3();
 const desiredLookAt = new THREE.Vector3();
 
@@ -498,7 +521,7 @@ function tick(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
 
-  dynRes.tick((now - lastFrameAt) / 1000);
+  if (!RENDER_MODE) dynRes.tick((now - lastFrameAt) / 1000);
   lastFrameAt = now;
   fpsFrames++;
   fpsAccum += dt;
@@ -509,9 +532,11 @@ function tick(now) {
   }
 
   // Update AI Traffic
-  traffic.update(dt, loadedChunks, player.x, player.z);
+  if (!ODYSSEE) traffic.update(dt, loadedChunks, player.x, player.z);
 
-  if (player.inCar) {
+  if (ody.flying) {
+    // The cinematic flight drives the camera (below); no walking meanwhile.
+  } else if (player.inCar) {
     const accel = 25;
     const brake = 36;
     const maxSpeed = 36;
@@ -632,7 +657,7 @@ function tick(now) {
 
   // --- GTA Multi-Mode Camera + Wall Collision ---
   const mode = CAMERA_MODES[camModeIndex].id;
-  character.root.visible = !player.inCar && mode !== "first";
+  character.root.visible = !player.inCar && mode !== "first" && !ody.flying;
 
   if (mode === "first") {
     const eyeY = player.inCar ? 1.28 : player.y + 1.68;
@@ -695,6 +720,9 @@ function tick(now) {
     camera.lookAt(camState.smoothLook);
   }
 
+  // Odyssée after the regular camera: the flight, when active, takes the camera over.
+  ody.update(dt, camera);
+
   // Update street name every 0.35s
   streetTimer += dt;
   if (streetTimer >= 0.35) {
@@ -703,7 +731,10 @@ function tick(now) {
     if (nearest) streetLabelEl.textContent = nearest;
   }
 
-  // Coords HUD & Minimap
+  // Coords HUD & Minimap — 10 times a second is plenty, and it walks every building of every loaded chunk.
+  minimapTimer -= dt;
+  if (minimapTimer <= 0) {
+  minimapTimer = 0.1;
   const ll = xzToLatLon(player.x, player.z);
   coordsPillEl.textContent = `${ll.lat.toFixed(4)}, ${ll.lon.toFixed(4)}`;
   drawMapCanvas(
@@ -717,6 +748,7 @@ function tick(now) {
     loadedChunks,
     { scale: 0.6, showAllLabels: false }
   );
+  }
 
   if (mapModalOpen) {
     drawMapCanvas(
@@ -747,11 +779,31 @@ function tick(now) {
   }
   window.__lille.frames++;
   window.__lille.chunks = loadedChunks.size;
+  window.__lille.pending = pendingChunks.size;
   window.__lille.pos = [player.x, player.z, player.inCar];
   window.__lille.pr = renderer.getPixelRatio();
 
   lighting.beforeRender();
   post.render();
+  perf.frame(now, loadedChunks.size);
 }
 
-renderer.setAnimationLoop(tick);
+if (RENDER_MODE) {
+  // Deterministic stepping for the video: each call advances the world by exactly dt seconds.
+  let simNow = performance.now();
+  window.__lille.step = (stepDt = 1 / 60) => {
+    simNow += stepDt * 1000;
+    tick(simNow);
+    return window.__lille.frames;
+  };
+  window.__lille.setSize = (w, h) => {
+    renderer.setPixelRatio(1);
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    lighting.cameraChanged();
+  };
+  window.__lille.ready = true;
+} else {
+  renderer.setAnimationLoop(tick);
+}

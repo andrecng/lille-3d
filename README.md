@@ -1,3 +1,26 @@
+# Odyssée — l'école des quêtes, sur Lille 3D
+
+> Branche `odyssee` : Odyssée construite par-dessus la ville. Les quêtes, les agents, le Conseil et les conséquences vivent dans Lille 3D. `?libre=1` remet le monde ouvert d'origine (voiture, trafic, heure).
+
+## Odyssée en bref
+
+- **Les quêtes** : `src/odyssee/quests.json` (une quête = un objet ; 5 types : Enquêter, Construire, Arbitrer, Rassembler, Transmettre). Seule la Deûle est jouable de bout en bout, les autres ont leur fiche.
+- **La boucle** : on marche vers une balise lumineuse → fiche de quête → les agents (Nora, Soren, Mila, Thémis) déroulent le plan et s'arrêtent sur la décision → Conseil avec vote par téléphone (`/vote.html`, QR code à l'écran) → la conséquence se construit dans la ville → profil sans note.
+- **Code** : la logique est dans `src/odyssee/index.js`, tout l'affichage dans `src/odyssee/hud.js` + `odyssee.css` (à refaire d'après les maquettes sans toucher à la logique). Fonctions serveur dans `api/` (Vercel en prod, servies par Vite en dev).
+- **Raccourcis démo** : `P` vol jusqu'à la Deûle · `Entrée` lance la quête · `1` `2` `3` choisit l'option au Conseil · `Échap` ferme.
+- **IA en direct** (optionnel) : variables Vercel `ODYSSEE_LIVE_AI=true` et `ANTHROPIC_API_KEY`. Sinon, scénario écrit (instantané, ne plante jamais sur scène).
+
+## Outils
+
+| Commande | Rôle |
+| --- | --- |
+| `npm run bake` | Pré-télécharge la ville autour de chaque quête dans `public/osm/` (à lancer une fois sur une machine avec internet, puis commit). La démo ne dépend plus d'OpenStreetMap ni du wifi. |
+| `npm run test:flow` | Test de bout en bout dans Chrome, captures dans `captures/flow/` (serveur de dev lancé). |
+| `npm run bench` | Mesure FPS / à-coups / draw calls par niveau de qualité sur le vrai PC de démo. `?perf=1` affiche les mêmes chiffres à l'écran. |
+| `npm run video` | Rend le vol de démo image par image en 4K 60 i/s parfaitement fluide (idéal sur une machine GPU UpCloud), puis encode avec ffmpeg. |
+
+---
+
 # Lille 3D — Open World OSM (Three.js)
 
 Prototype open-world 3D de **Lille** en streaming temps réel depuis OpenStreetMap (`api.openstreetmap.org/api/0.6/map.json`), construit avec **Vite** et **Three.js**.

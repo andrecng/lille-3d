@@ -8,9 +8,14 @@
     "build": "vite build",
     "preview": "vite preview --port 5173",
     "capture": "node tools/capture.mjs http://localhost:5173 captures shot grandplace bourse rue drone --time=0",
-    "test:mobile": "node tools/mobile-test.mjs"
+    "test:mobile": "node tools/mobile-test.mjs",
+    "test:flow": "node tools/flow-test.mjs",
+    "bake": "node tools/bake-osm.mjs",
+    "bench": "node tools/bench.mjs",
+    "video": "node tools/render-video.mjs"
   },
   "dependencies": {
+    "qrcode": "^1.5.4",
     "straight-skeleton": "^3.0.0",
     "three": "^0.187.0"
   },
