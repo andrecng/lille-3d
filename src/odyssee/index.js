@@ -156,6 +156,18 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange }) {
       return flight.active;
     },
     flyTo,
+    setBeacons(on) {
+      beacons.group.visible = on;
+    },
+    /** For film shots: the site of a quest with its agents, and optionally a consequence already built. */
+    stage(questId, { agents = false, option = null } = {}) {
+      const pos = beacons.position(questId);
+      if (!pos) return;
+      world.setSite(pos);
+      world.showAgents(agents);
+      if (option) world.applyConsequence(option);
+      return pos;
+    },
     /** Call every frame. Returns the ground point of the flight when the flight drives the camera. */
     update(dt, camera) {
       const ground = flight.update(dt, camera);

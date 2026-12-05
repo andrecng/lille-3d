@@ -500,6 +500,11 @@ const ody = initOdyssee({
 const perf = createPerfMonitor({ renderer, enabled: urlParams.get("perf") === "1" });
 window.__lille.ody = ody;
 window.__lille.teleport = (x, z) => teleportToXZ(x, z);
+window.__lille.setTime = (t) => {
+  tod.set(t);
+  applyTime();
+  atmosphere.update(0, tod.params, true);
+};
 
 // Initial chunk stream
 pumpChunkStreaming(true);
@@ -771,6 +776,14 @@ function tick(now) {
     camera.updateProjectionMatrix();
     camera.position.set(SHOT.eye.x, SHOT.eye.y, SHOT.eye.z);
     camera.lookAt(SHOT.look.x, SHOT.look.y, SHOT.look.z);
+  }
+  // Film shots (tools/render-film.mjs) pin the camera: { eye:[x,y,z], look:[x,y,z], fov }.
+  const film = window.__lille.cam;
+  if (film) {
+    character.root.visible = false;
+    if (camera.fov !== film.fov) { camera.fov = film.fov; camera.updateProjectionMatrix(); }
+    camera.position.set(film.eye[0], film.eye[1], film.eye[2]);
+    camera.lookAt(film.look[0], film.look[1], film.look[2]);
   }
   atmosphere.dome.position.copy(camera.position);
   if (camera.fov !== lastFov) {

@@ -1,0 +1,21 @@
+{
+  "_note": "Plans 3D du film (plaques propres, sans interface) pour le montage motion design. eye/look en lat, lon, hauteur (m). from → to interpolés avec ease. time : 0 aube … 0.22 matin … 0.55 heure dorée … 0.7 coucher … 0.9 nuit.",
+  "shots": [
+    { "id": "01-aube-grandplace", "seconds": 8, "time": 0.52, "beacons": false,
+      "from": { "eye": [50.6352, 3.0598, 140], "look": [50.6369, 3.0635, 0], "fov": 40 },
+      "to":   { "eye": [50.6358, 3.0612, 95],  "look": [50.6369, 3.0635, 0], "fov": 40 } },
+    { "id": "02-rue-vieille-bourse", "seconds": 6, "time": 0.55, "beacons": false,
+      "from": { "eye": [50.63682, 3.06300, 1.7], "look": [50.6369, 3.0640, 6], "fov": 50 },
+      "to":   { "eye": [50.63688, 3.06325, 1.9], "look": [50.6369, 3.0642, 7], "fov": 50 } },
+    { "id": "03-balises-crepuscule", "seconds": 8, "time": 0.72, "beacons": true,
+      "from": { "eye": [50.6300, 3.0560, 260], "look": [50.6372, 3.0600, 0], "fov": 45 },
+      "to":   { "eye": [50.6315, 3.0580, 200], "look": [50.6380, 3.0560, 0], "fov": 45 } },
+    { "id": "04-deule-agents", "seconds": 8, "time": 0.55, "beacons": true, "stage": { "quest": "deule-baignable", "agents": true },
+      "orbit": { "quest": "deule-baignable", "radius": 42, "height": 18, "fromDeg": 200, "toDeg": 245, "fov": 45 } },
+    { "id": "05-deule-consequence", "seconds": 8, "time": 0.6, "beacons": false, "stage": { "quest": "deule-baignable", "option": "A" },
+      "orbit": { "quest": "deule-baignable", "radius": 55, "height": 24, "fromDeg": 245, "toDeg": 300, "fov": 42 } },
+    { "id": "06-depart-lille", "seconds": 10, "time": 0.7, "beacons": true,
+      "from": { "eye": [50.6369, 3.0635, 60],  "look": [50.6369, 3.0635, 0], "fov": 50 },
+      "to":   { "eye": [50.6250, 3.0500, 900], "look": [50.6369, 3.0635, 0], "fov": 50 } }
+  ]
+}
