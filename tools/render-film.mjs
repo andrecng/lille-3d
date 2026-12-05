@@ -62,9 +62,12 @@ for (const shot of shots) {
   }, { shot, frames });
 
   const settle = async (ms) => {
+    let lastChunks = -1, lastGain = Date.now();
     const t0 = Date.now();
     while (Date.now() - t0 < ms) {
-      const pending = await p.evaluate(() => { window.__lille.step(0); return window.__lille.pending; });
+      const { pending, chunks } = await p.evaluate(() => { window.__lille.step(0); return { pending: window.__lille.pending, chunks: window.__lille.chunks }; });
+    // Stop waiting when nothing new has loaded for 8 s (unreachable zones must not freeze the render).
+    if (chunks !== lastChunks) { lastChunks = chunks; lastGain = Date.now(); } else if (Date.now() - lastGain > 8000) break;
       if (!pending) return;
       await p.waitForTimeout(150);
     }

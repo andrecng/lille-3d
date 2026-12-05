@@ -37,10 +37,13 @@ await p.waitForFunction(() => window.__lille?.ready, null, { timeout: 300000 });
 await p.evaluate(([w, h]) => window.__lille.setSize(w, h), [W, H]);
 
 const settle = async (maxMs = 60000) => {
+  let lastChunks = -1, lastGain = Date.now();
   const t0 = Date.now();
   // Step with dt=0 until the city around the camera has streamed in.
   while (Date.now() - t0 < maxMs) {
-    const pending = await p.evaluate(() => { window.__lille.step(0); return window.__lille.pending; });
+    const { pending, chunks } = await p.evaluate(() => { window.__lille.step(0); return { pending: window.__lille.pending, chunks: window.__lille.chunks }; });
+    // Stop waiting when nothing new has loaded for 8 s (unreachable zones must not freeze the render).
+    if (chunks !== lastChunks) { lastChunks = chunks; lastGain = Date.now(); } else if (Date.now() - lastGain > 8000) break;
     if (pending === 0) break;
     await p.waitForTimeout(150);
   }
