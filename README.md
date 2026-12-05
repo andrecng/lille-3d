@@ -43,3 +43,12 @@ Ouvrir `http://localhost:5173/`.
 - **Façades** : `src/facade.js`, un matériau procédural par bâtiment (enduit crème, rose, ocre, pierre, brique flamande), travées et étages réguliers, encadrements, vitrines, salissures.
 - **OSM** : multipolygones (Vieille Bourse, CCI, Opéra), cours intérieures, places pavées, plus de bâtiments en double entre zones.
 - **Plans fixes** pour comparer aux photos : `?shot=grandplace|bourse|rue|drone&hud=0`.
+
+## Jouer et tester
+
+- En ligne : https://lille-3d.vercel.app (mis à jour à chaque push sur `main`)
+- Mobile : paysage + ⛶, pouce gauche pour marcher, pouce droit pour regarder, 🚗 voiture, ⚡ sprint, ⤒ saut / frein
+- Qualité : automatique (`low` sur téléphone), ou `?quality=low|medium|high`
+- Plans fixes : `?shot=grandplace|bourse|rue|drone&hud=0&time=0..1`
+- `npm run capture` : captures des plans fixes dans `captures/` (dev server lancé, Chrome installé)
+- `npm run test:mobile` : partie simulée sur téléphone (joystick, regard, voiture)

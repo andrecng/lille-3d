@@ -6,13 +6,16 @@
   "scripts": {
     "dev": "vite --port 5173 --host",
     "build": "vite build",
-    "preview": "vite preview --port 5173"
+    "preview": "vite preview --port 5173",
+    "capture": "node tools/capture.mjs http://localhost:5173 captures shot grandplace bourse rue drone --time=0",
+    "test:mobile": "node tools/mobile-test.mjs"
   },
   "dependencies": {
     "straight-skeleton": "^3.0.0",
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "playwright-core": "^1.65.2",
     "vite": "^7.3.8"
   }
 }
