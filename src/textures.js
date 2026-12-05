@@ -340,29 +340,84 @@ export function createCityMaterials({ noiseTexture } = {}) {
   });
 
   // 6. Asphalt road with worn aggregate, subtle wheel tracks & markings
-  const roadTex = makeCanvasTexture(256, 256, (ctx, w, h) => {
-    ctx.fillStyle = "#2c3037";
+  // Carriageway: worn asphalt, granite-sett gutters along both kerbs, faded dashes. U across 0..1, 512 px = 7.5 m along.
+  const roadRand = mulberry(331);
+  const roadTex = makeCanvasTexture(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = "#34373b";
     ctx.fillRect(0, 0, w, h);
-    // Subtle lighter tire tracks
-    ctx.fillStyle = "rgba(255,255,255,0.03)";
-    ctx.fillRect(w * 0.2, 0, w * 0.18, h);
-    ctx.fillRect(w * 0.62, 0, w * 0.18, h);
-    for (let i = 0; i < 1800; i++) {
-      const x = (i * 73) % w;
-      const y = (i * 137) % h;
-      const v = 38 + (i % 18);
-      ctx.fillStyle = `rgb(${v},${v + 1},${v + 4})`;
-      ctx.fillRect(x, y, 2, 2);
+    for (let i = 0; i < 9000; i++) {
+      const v = 40 + roadRand() * 34;
+      ctx.fillStyle = `rgba(${v},${v + 1},${v + 3},0.55)`;
+      ctx.fillRect(roadRand() * w, roadRand() * h, 1.5 + roadRand() * 2, 1.5 + roadRand() * 2);
     }
-    // Stone curbs
-    ctx.fillStyle = "#7e828a";
-    ctx.fillRect(0, 0, 8, h);
-    ctx.fillRect(w - 8, 0, 8, h);
-    // Dashed road marking
-    ctx.fillStyle = "rgba(232, 236, 240, 0.65)";
-    ctx.fillRect(w / 2 - 2.5, 24, 5, 86);
-    ctx.fillRect(w / 2 - 2.5, 150, 5, 82);
+    // patches and repairs
+    for (let i = 0; i < 6; i++) {
+      ctx.fillStyle = `rgba(${roadRand() < 0.5 ? "20,22,25" : "70,72,74"},0.25)`;
+      ctx.fillRect(w * (0.15 + roadRand() * 0.6), roadRand() * h, w * (0.08 + roadRand() * 0.2), 30 + roadRand() * 120);
+    }
+    // tyre polish
+    ctx.fillStyle = "rgba(10,10,12,0.12)";
+    ctx.fillRect(w * 0.2, 0, w * 0.12, h);
+    ctx.fillRect(w * 0.68, 0, w * 0.12, h);
+    // gutters: two rows of granite setts each side
+    for (const x0 of [0, w - w * 0.07]) {
+      for (let y = 0; y < h; y += 9) {
+        for (let k = 0; k < 2; k++) {
+          const v = 95 + roadRand() * 35;
+          ctx.fillStyle = `rgb(${v},${v - 3},${v - 8})`;
+          ctx.fillRect(x0 + k * w * 0.035 + 1, y + 1, w * 0.035 - 2, 7);
+        }
+      }
+    }
+    // faded centre dashes
+    ctx.fillStyle = "rgba(225, 225, 215, 0.55)";
+    ctx.fillRect(w / 2 - 3, 40, 6, 170);
+    ctx.fillRect(w / 2 - 3, 296, 6, 170);
   });
+
+  // Granite kerbstone, UV in metres (256 px = 1 m)
+  const kerbTex = makeCanvasTexture(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = "#a39f97";
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2500; i++) {
+      const v = 120 + roadRand() * 70;
+      ctx.fillStyle = `rgba(${v},${v - 2},${v - 6},0.6)`;
+      ctx.fillRect(roadRand() * w, roadRand() * h, 2, 2);
+    }
+    ctx.fillStyle = "rgba(40,38,35,0.5)";
+    ctx.fillRect(0, 0, 3, h);
+  });
+
+  // Pavement slabs (sidewalks and everything that is not road): 40 × 60 cm concrete flags. 512 px = 3 m.
+  const slabTex = makeCanvasTexture(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = "#6f6c67";
+    ctx.fillRect(0, 0, w, h);
+    const sw = w / 3 * 0.6, sh = h / 3 * 0.4;
+    for (let y = 0, r = 0; y < h; y += sh, r++) {
+      for (let x = -(r % 2) * sw / 2; x < w; x += sw) {
+        const v = 0.86 + roadRand() * 0.2;
+        ctx.fillStyle = `rgb(${158 * v | 0},${153 * v | 0},${145 * v | 0})`;
+        ctx.fillRect(x + 1.5, y + 1.5, sw - 3, sh - 3);
+      }
+    }
+    for (let i = 0; i < 40; i++) {
+      ctx.fillStyle = `rgba(35,32,28,${0.03 + roadRand() * 0.06})`;
+      ctx.beginPath();
+      ctx.arc(roadRand() * w, roadRand() * h, 10 + roadRand() * 50, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }, { repeatX: 6000, repeatY: 6000 });
+
+  // Pool of lamplight on the ground
+  const glowTex = makeCanvasTexture(256, 256, (ctx, w, h) => {
+    const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    g.addColorStop(0, "rgba(255,200,130,1)");
+    g.addColorStop(0.35, "rgba(255,180,110,0.45)");
+    g.addColorStop(1, "rgba(255,170,100,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+  });
+  glowTex.wrapS = glowTex.wrapT = THREE.ClampToEdgeWrapping;
 
   // 7. Lille Cobblestones (Grand'Place / Vieux-Lille)
   // Granite setts of the Grand'Place and the Vieux-Lille: ~14 cm stones in rows, dark joints. 1024 px = 7.5 m.
@@ -428,22 +483,7 @@ export function createCityMaterials({ noiseTexture } = {}) {
     }
   });
 
-  const groundTex = makeCanvasTexture(
-    256,
-    256,
-    (ctx, w, h) => {
-      ctx.fillStyle = "#847e75";
-      ctx.fillRect(0, 0, w, h);
-      for (let y = 0; y < h; y += 16) {
-        for (let x = 0; x < w; x += 16) {
-          const v = 124 + ((x * 7 + y * 13) % 18);
-          ctx.fillStyle = `rgb(${v},${v - 3},${v - 8})`;
-          ctx.fillRect(x + 1, y + 1, 14, 14);
-        }
-      }
-    },
-    { repeatX: 280, repeatY: 280 }
-  );
+  const groundTex = slabTex;
 
   const brickMat = new THREE.MeshStandardMaterial({
     map: brickTex,
@@ -598,6 +638,53 @@ export function createCityMaterials({ noiseTexture } = {}) {
     metalness: 0.0,
   });
 
+
+  // Dormer front: a white-framed window in a stone surround (UV 0..1 over the front).
+  const dormerTex = makeCanvasTexture(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = "#d9d2c3";
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#c9c1b0";
+    ctx.fillRect(0, 0, w, 10);
+    const x0 = w * 0.17, x1 = w * 0.83, y0 = h * 0.1, y1 = h * 0.86;
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.fillRect(x0 - 4, y0 - 4, x1 - x0 + 8, y1 - y0 + 8);
+    const g = ctx.createLinearGradient(0, y0, 0, y1);
+    g.addColorStop(0, "#202833");
+    g.addColorStop(1, "#11151a");
+    ctx.fillStyle = g;
+    ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+    ctx.fillStyle = "#efece5";
+    ctx.fillRect(x0, y0, x1 - x0, 6);
+    ctx.fillRect(x0, y1 - 6, x1 - x0, 6);
+    ctx.fillRect(x0, y0, 6, y1 - y0);
+    ctx.fillRect(x1 - 6, y0, 6, y1 - y0);
+    ctx.fillRect((x0 + x1) / 2 - 3, y0, 6, y1 - y0);
+    ctx.fillRect(x0, y0 + (y1 - y0) * 0.38, x1 - x0, 5);
+  }, { srgb: true });
+  dormerTex.wrapS = dormerTex.wrapT = THREE.ClampToEdgeWrapping;
+  const dormerMat = new THREE.MeshStandardMaterial({ map: dormerTex, roughness: 0.55, metalness: 0.0 });
+
+  // Chimney stacks: Flemish brick, UV in metres (512 px = 1 m).
+  const chimRand = mulberry(77);
+  const chimneyTex = makeCanvasTexture(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = "#b3a594";
+    ctx.fillRect(0, 0, w, h);
+    const bh = h * 0.065, bw = w * 0.22;
+    for (let r = 0, y = 0; y < h; r++, y += bh) {
+      for (let x = -(r % 2) * bw / 2; x < w; x += bw) {
+        const v = 0.8 + chimRand() * 0.35;
+        ctx.fillStyle = `rgb(${147 * v | 0},${72 * v | 0},${52 * v | 0})`;
+        ctx.fillRect(x + 2, y + 2, bw - 4, bh - 4);
+      }
+    }
+    const soot = ctx.createLinearGradient(0, 0, 0, h);
+    soot.addColorStop(0, "rgba(20,18,16,0.0)");
+    soot.addColorStop(1, "rgba(20,18,16,0.0)");
+    ctx.fillStyle = soot;
+    ctx.fillRect(0, 0, w, h);
+  });
+  const chimneyMat = new THREE.MeshStandardMaterial({ map: chimneyTex, roughness: 0.9, metalness: 0.0 });
+
   const roofMat = new THREE.MeshStandardMaterial({
     map: roofTex,
     roughness: 0.85,
@@ -636,9 +723,21 @@ export function createCityMaterials({ noiseTexture } = {}) {
     metalness: 0.02,
   });
 
+  const kerbMat = new THREE.MeshStandardMaterial({ map: kerbTex, roughness: 0.75, side: THREE.DoubleSide });
+  const bollardMat = new THREE.MeshStandardMaterial({ color: 0x1d2320, roughness: 0.42, metalness: 0.55 });
+  const lampGlowMat = new THREE.MeshBasicMaterial({
+    map: glowTex,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    fog: false,
+  });
+  lampGlowMat.polygonOffset = true;
+  lampGlowMat.polygonOffsetFactor = -4;
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x473629, roughness: 0.95 });
   const foliageMat = new THREE.MeshStandardMaterial({ color: 0x356133, roughness: 0.86 });
-  const lampPoleMat = new THREE.MeshStandardMaterial({ color: 0x22272f, roughness: 0.45, metalness: 0.75 });
+  const lampPoleMat = new THREE.MeshStandardMaterial({ color: 0x1b2420, roughness: 0.4, metalness: 0.6 });
   const lampBulbMat = new THREE.MeshStandardMaterial({
     color: 0xfff5db,
     emissive: 0xffc66e,
@@ -656,11 +755,16 @@ export function createCityMaterials({ noiseTexture } = {}) {
     roofMat,
     slateMat,
     tileMat,
+    dormerMat,
+    chimneyMat,
     roadMat,
     pedestrianMat,
     parkMat,
     waterMat,
     groundMat,
+    kerbMat,
+    bollardMat,
+    lampGlowMat,
     trunkMat,
     foliageMat,
     lampPoleMat,
@@ -673,7 +777,9 @@ export function createCityMaterials({ noiseTexture } = {}) {
       ochreMat.emissiveIntensity = intensity;
       glassMat.emissiveIntensity = intensity * 0.8;
       shopMat.emissiveIntensity = Math.max(0.06, intensity * 1.25);
-      lampBulbMat.emissiveIntensity = Math.max(0.15, intensity * 3.2);
+      lampBulbMat.emissiveIntensity = Math.max(0.05, intensity * 3.2);
+      lampGlowMat.opacity = Math.min(1, intensity * 0.45);
+      lampGlowMat.visible = intensity > 0.02;
     },
   };
 }

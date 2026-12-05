@@ -234,12 +234,18 @@ function buildBuildingParts(outerXZ, holesXZ, vol, style) {
 
   let roofGeo = null;
   let slopeGeo = null;
+  let extras = null;
   let parapetGeo = null;
   if (!vol.flat) {
-    const roof = buildHippedRoof(pts, holes, eave, vol.pitch, vol.cap);
+    const roof = buildHippedRoof(pts, holes, eave, vol.pitch, vol.cap, {
+      seed: vol.meta.seed,
+      dormers: eave >= 7 && vol.pitch >= 0.75,
+      chimneys: eave >= 5,
+    });
     if (roof) {
       slopeGeo = roof.slopes;
       roofGeo = roof.flats;
+      extras = roof;
     }
   }
   if (!slopeGeo) {
@@ -252,7 +258,7 @@ function buildBuildingParts(outerXZ, holesXZ, vol, style) {
     parapetGeo = buildWallBand(pts, eave, eave + 0.6, 6.0, 2.0);
   }
 
-  return { shopGeo, wallGeos, roofGeo, slopeGeo, parapetGeo, pts };
+  return { shopGeo, wallGeos, roofGeo, slopeGeo, parapetGeo, pts, extras };
 }
 
 function buildRoadRibbon(pointsXZ, width, yOffset) {
@@ -321,10 +327,94 @@ sharedTrunkGeo.translate(0, 1.2, 0);
 const sharedFoliageGeo = new THREE.DodecahedronGeometry(1.75, 1);
 sharedFoliageGeo.translate(0, 3.6, 0);
 
-const sharedPoleGeo = new THREE.CylinderGeometry(0.06, 0.09, 5.2, 6);
-sharedPoleGeo.translate(0, 2.6, 0);
-const sharedBulbGeo = new THREE.SphereGeometry(0.2, 8, 6);
-sharedBulbGeo.translate(0, 5.25, 0);
+// Lille street lantern: tapered cast-iron post, square glass lantern with a little pyramid roof.
+const sharedPoleGeo = (() => {
+  const base = new THREE.CylinderGeometry(0.13, 0.17, 0.7, 8);
+  base.translate(0, 0.35, 0);
+  const post = new THREE.CylinderGeometry(0.05, 0.085, 3.6, 8);
+  post.translate(0, 2.5, 0);
+  const collar = new THREE.CylinderGeometry(0.11, 0.07, 0.2, 8);
+  collar.translate(0, 4.35, 0);
+  const roof = new THREE.ConeGeometry(0.32, 0.32, 4, 1);
+  roof.rotateY(Math.PI / 4);
+  roof.translate(0, 5.2, 0);
+  const finial = new THREE.SphereGeometry(0.05, 6, 4);
+  finial.translate(0, 5.4, 0);
+  return mergeGeometries([base, post, collar, roof, finial].map((g) => g.toNonIndexed()));
+})();
+const sharedBulbGeo = (() => {
+  const g = new THREE.CylinderGeometry(0.25, 0.15, 0.6, 4, 1);
+  g.rotateY(Math.PI / 4);
+  g.translate(0, 4.75, 0);
+  return g;
+})();
+// Cast-iron bollard (potelet) with a rounded head
+const sharedBollardGeo = (() => {
+  const body = new THREE.CylinderGeometry(0.075, 0.09, 0.85, 10);
+  body.translate(0, 0.425, 0);
+  const head = new THREE.SphereGeometry(0.085, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+  head.translate(0, 0.85, 0);
+  const ring = new THREE.TorusGeometry(0.085, 0.015, 4, 12);
+  ring.rotateX(Math.PI / 2);
+  ring.translate(0, 0.7, 0);
+  return mergeGeometries([body, head, ring].map((g) => g.toNonIndexed()));
+})();
+// Pool of lamplight on the ground (additive, only at night)
+const sharedGlowGeo = (() => {
+  const g = new THREE.PlaneGeometry(11, 11);
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, 0.2, 0);
+  return g;
+})();
+
+// Kerb along one side of a road: a 22 cm granite strip 14 cm above the carriageway, with its upright face.
+// Cut short near junctions so it never runs across a side street.
+function buildKerbs(pointsXZ, width, yRoad, nearJunction) {
+  const positions = [];
+  const normals = [];
+  const uvs = [];
+  const H = 0.15, W = 0.22;
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < pointsXZ.length - 1; i++) {
+      const a = pointsXZ[i], b = pointsXZ[i + 1];
+      const dx = b.x - a.x, dz = b.z - a.z;
+      const len = Math.hypot(dx, dz);
+      if (len < 0.3) continue;
+      const ux = dx / len, uz = dz / len;
+      const nx = -uz * side, nz = ux * side; // outward, away from the road centre
+      let t0 = 0, t1 = len;
+      if (nearJunction(a)) t0 = Math.min(len, width * 0.5 + 2.5);
+      if (nearJunction(b)) t1 = Math.max(0, len - width * 0.5 - 2.5);
+      if (t1 - t0 < 0.5) continue;
+      const off = width * 0.5;
+      const P = (t, o, y) => [a.x + ux * t + nx * o, y, a.z + uz * t + nz * o];
+      const quad = (p, q, r, s2, n, uvq) => {
+        // p,q,r,s2 counter-clockwise seen from n
+        for (const v of [p, q, r, p, r, s2]) positions.push(...v);
+        for (let k = 0; k < 6; k++) normals.push(...n);
+        uvs.push(...uvq[0], ...uvq[1], ...uvq[2], ...uvq[0], ...uvq[2], ...uvq[3]);
+      };
+      const yTop = yRoad + H;
+      const top = [P(t0, off, yTop), P(t0, off + W, yTop), P(t1, off + W, yTop), P(t1, off, yTop)];
+      const face = [P(t0, off, yRoad), P(t0, off, yTop), P(t1, off, yTop), P(t1, off, yRoad)];
+      const L = t1 - t0;
+      // keep winding consistent whatever the side
+      if (side > 0) {
+        quad(top[0], top[3], top[2], top[1], [0, 1, 0], [[0, 0], [L, 0], [L, W], [0, W]]);
+        quad(face[0], face[3], face[2], face[1], [-nx, 0, -nz], [[0, 0], [L, 0], [L, H], [0, H]]);
+      } else {
+        quad(top[0], top[1], top[2], top[3], [0, 1, 0], [[0, 0], [0, W], [L, W], [L, 0]]);
+        quad(face[0], face[1], face[2], face[3], [-nx, 0, -nz], [[0, 0], [0, H], [L, H], [L, 0]]);
+      }
+    }
+  }
+  if (!positions.length) return null;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  return geo;
+}
 
 export function buildChunkMesh(osmData, materials, claimIds = null) {
   const group = new THREE.Group();
@@ -344,6 +434,8 @@ export function buildChunkMesh(osmData, materials, claimIds = null) {
   const slateRoofs = [];
   const tileRoofs = [];
   const claimedIds = [];
+  const dormerFronts = [];
+  const chimneys = [];
   const carRoads = [];
   const pedRoads = [];
   const parkGeos = [];
@@ -422,10 +514,33 @@ export function buildChunkMesh(osmData, materials, claimIds = null) {
     if (built.slopeGeo) (vol.roofMat === "tile" ? tileRoofs : slateRoofs).push(built.slopeGeo);
     if (built.roofGeo) (built.slopeGeo ? (vol.roofMat === "tile" ? tileRoofs : slateRoofs) : roofs).push(built.roofGeo);
     if (built.parapetGeo) roofs.push(built.parapetGeo);
+    if (built.extras) {
+      if (built.extras.dormerFronts) dormerFronts.push(built.extras.dormerFronts);
+      if (built.extras.dormerShells) (vol.roofMat === "tile" ? tileRoofs : slateRoofs).push(built.extras.dormerShells);
+      if (built.extras.chimneys) chimneys.push(built.extras.chimneys);
+    }
   }
 
-  for (const r of osmData.roads) {
-    const ptsXZ = r.coords.map(([lat, lon]) => latLonToXZ(lat, lon));
+  // Road junctions: any vertex shared by two ways (kerbs stop short of them)
+  const vertexUse = new Map();
+  const vkey = (p) => `${Math.round(p.x * 2)},${Math.round(p.z * 2)}`;
+  const roadPts = osmData.roads.map((r) => r.coords.map(([lat, lon]) => latLonToXZ(lat, lon)));
+  for (const pts of roadPts) {
+    const seen = new Set();
+    for (const p of pts) {
+      const k = vkey(p);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      vertexUse.set(k, (vertexUse.get(k) || 0) + 1);
+    }
+  }
+  const nearJunction = (p) => (vertexUse.get(vkey(p)) || 0) > 1;
+  const kerbs = [];
+  const bollardPositions = [];
+
+  for (let ri = 0; ri < osmData.roads.length; ri++) {
+    const r = osmData.roads[ri];
+    const ptsXZ = roadPts[ri];
     const hw = r.tags.highway;
     const isPed =
       hw === "pedestrian" || hw === "footway" || hw === "path" || hw === "steps" || hw === "cycleway";
@@ -437,6 +552,26 @@ export function buildChunkMesh(osmData, materials, claimIds = null) {
 
     if (isPed) pedRoads.push(geo);
     else carRoads.push(geo);
+    if (!isPed && hw !== "service" && w >= 5) {
+      const k = buildKerbs(ptsXZ, w, 0.14, nearJunction);
+      if (k) kerbs.push(k);
+    }
+    // Bollards line the edges of the pedestrian and shared streets of the old town
+    if ((hw === "pedestrian" || hw === "living_street") && bollardPositions.length < 420) {
+      for (let i = 0; i < ptsXZ.length - 1; i++) {
+        const a = ptsXZ[i], b = ptsXZ[i + 1];
+        const dx = b.x - a.x, dz = b.z - a.z;
+        const len = Math.hypot(dx, dz);
+        if (len < 2) continue;
+        const nx = -dz / len, nz = dx / len;
+        for (let t = 1.2; t < len - 1.2 && bollardPositions.length < 420; t += 1.7) {
+          if ((nearJunction(a) && t < 4) || (nearJunction(b) && t > len - 4)) continue;
+          for (const side of [-1, 1]) {
+            bollardPositions.push({ x: a.x + (dx / len) * t + nx * side * (w * 0.5 - 0.25), z: a.z + (dz / len) * t + nz * side * (w * 0.5 - 0.25) });
+          }
+        }
+      }
+    }
 
     const name = r.tags.name || "";
     minimapRoads.push({ pts: ptsXZ, isPed, width: w, name });
@@ -544,9 +679,18 @@ export function buildChunkMesh(osmData, materials, claimIds = null) {
   }
 
   for (const w of osmData.waters) {
-    const ptsXZ = w.coords.map(([lat, lon]) => latLonToXZ(lat, lon));
-    const geo = buildFlatPolygon(ptsXZ, 0.06);
+    const ptsXZ = cleanRing(w.coords.map(([lat, lon]) => latLonToXZ(lat, lon)));
+    const area = Math.abs(ringArea(ptsXZ));
+    // Small waters in town are fountain basins: water raised in a 45 cm stone rim.
+    const basin = area < 3000 && (osmData.plazas || []).length > 0;
+    const geo = buildFlatPolygon(ptsXZ, basin ? 0.34 : 0.06);
     if (geo) waterGeos.push(geo);
+    if (basin) {
+      const rim = buildWallBand(ptsXZ, 0, 0.45, 1, 1);
+      if (rim) kerbs.push(rim);
+      const lip = buildKerbs([...ptsXZ, ptsXZ[0]], 0, 0.3, () => false);
+      if (lip) kerbs.push(lip);
+    }
   }
 
   const addMerged = (geos, mat, castShadow = false, receiveShadow = true) => {
@@ -567,6 +711,8 @@ export function buildChunkMesh(osmData, materials, claimIds = null) {
   addMerged(roofs, materials.roofMat, true, true);
   addMerged(slateRoofs, materials.slateMat, true, true);
   addMerged(tileRoofs, materials.tileMat, true, true);
+  addMerged(dormerFronts, materials.dormerMat, true, true);
+  addMerged(chimneys, materials.chimneyMat, true, true);
   addMerged(carRoads, materials.roadMat, false, true);
   addMerged(pedRoads, materials.pedestrianMat, false, true);
   addMerged(parkGeos, materials.parkMat, false, true);
@@ -593,6 +739,22 @@ export function buildChunkMesh(osmData, materials, claimIds = null) {
     group.add(trunks, foliages);
   }
 
+  addMerged(kerbs, materials.kerbMat, false, true);
+
+  if (bollardPositions.length > 0) {
+    const bollards = new THREE.InstancedMesh(sharedBollardGeo, materials.bollardMat, bollardPositions.length);
+    bollards.castShadow = true;
+    bollardPositions.forEach((bp, idx) => {
+      dummy.position.set(bp.x, 0.07, bp.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.setScalar(1);
+      dummy.updateMatrix();
+      bollards.setMatrixAt(idx, dummy.matrix);
+    });
+    bollards.instanceMatrix.needsUpdate = true;
+    group.add(bollards);
+  }
+
   // GPU-instanced Streetlamps (2 draw calls total per chunk!)
   if (lampPositions.length > 0) {
     const poles = new THREE.InstancedMesh(sharedPoleGeo, materials.lampPoleMat, lampPositions.length);
@@ -607,7 +769,16 @@ export function buildChunkMesh(osmData, materials, claimIds = null) {
     });
     poles.instanceMatrix.needsUpdate = true;
     bulbs.instanceMatrix.needsUpdate = true;
-    group.add(poles, bulbs);
+    poles.castShadow = true;
+    const glows = new THREE.InstancedMesh(sharedGlowGeo, materials.lampGlowMat, lampPositions.length);
+    lampPositions.forEach((lp, idx) => {
+      dummy.position.set(lp.x, 0, lp.z);
+      dummy.updateMatrix();
+      glows.setMatrixAt(idx, dummy.matrix);
+    });
+    glows.instanceMatrix.needsUpdate = true;
+    glows.renderOrder = 2;
+    group.add(poles, bulbs, glows);
   }
 
   return { group, colliders, minimapBuildings, minimapRoads, streetLabels, trafficPaths, claimedIds };

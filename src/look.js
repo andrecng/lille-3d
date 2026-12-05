@@ -29,6 +29,9 @@ const EVENING = GOLDEN_TO_NIGHT.map((k) => ({
   t: 0.4 + k.t * 0.6,
   valleyDensity: k.valleyDensity * 0.25,
   fogDensity: k.fogDensity * 2.2,
+  // city nights: darker and less blue than an open valley under the sky
+  exposure: k.t >= 0.78 ? k.exposure * 0.78 : k.exposure,
+  hemiIntensity: k.t >= 0.78 ? k.hemiIntensity * 0.7 : k.hemiIntensity,
 }));
 
 export const LILLE_KEYS = [DAY, AFTERNOON, ...EVENING];
