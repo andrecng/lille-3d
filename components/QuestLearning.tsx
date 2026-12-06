@@ -36,8 +36,8 @@ const learningByQuestId: Record<string, Learning> = {
     activity: "Repérer les zones chaudes, placer de l’ombre et tester un aménagement avec les élèves qui utilisent la cour.",
   },
   "lille-theatre-parcours-sans-marche": {
-    skills: ["Observer l’accessibilité", "Cartographier", "Écouter"],
-    activity: "Relever les seuils et tester sur place un trajet sans marche depuis la Grand’Place.",
+    skills: ["Logistique bas-carbone", "Chiffrer un budget", "Arbitrer avec la mairie"],
+    activity: "Cartographier les tournées des cantines du centre, comparer camions diesel et vélos-cargos réfrigérés et défendre un plan sans hausse du prix du repas.",
   },
   "lille-rihour-eau-gratuite": {
     skills: ["Enquêter sur le terrain", "Prototyper", "Tester"],
