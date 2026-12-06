@@ -7,7 +7,7 @@
     "dev": "vite --port 5173 --host",
     "build": "vite build",
     "preview": "vite preview --port 5173",
-    "capture": "node tools/capture.mjs http://localhost:5173 captures shot grandplace bourse rue drone --time=0",
+    "capture": "node tools/capture.mjs http://localhost:5173 captures shot grandplace bourse voixdunord rue drone colonne --time=0.4",
     "test:mobile": "node tools/mobile-test.mjs"
   },
   "dependencies": {

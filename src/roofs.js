@@ -105,8 +105,8 @@ export function buildHippedRoof(outer, holes, base, pitch, maxRise, opts = {}) {
       const count = Math.floor((el - 2.4) / 2.8);
       const start = (el - (count - 1) * 2.8) / 2;
       for (let i = 0; i < count; i++) {
-        if (rand() < 0.15) continue;
-        extras.dormer(e0[0] + ux * (start + i * 2.8), e0[1] + uz * (start + i * 2.8), ux, uz, ix, iz, base, k);
+        if (!opts.formalDormers && rand() < 0.15) continue;
+        extras.dormer(e0[0] + ux * (start + i * 2.8), e0[1] + uz * (start + i * 2.8), ux, uz, ix, iz, base, k, opts.formalDormers);
       }
     }
 
@@ -222,8 +222,9 @@ class RoofExtras {
   }
 
   /** (x, z) on the eave line, (ux, uz) along the eave, (ix, iz) inward; k = tan(pitch). */
-  dormer(x, z, ux, uz, ix, iz, base, k) {
-    const w = 0.68, s = 0.45, hf = 1.55, ridge = 0.62, over = 0.12;
+  dormer(x, z, ux, uz, ix, iz, base, k, formal) {
+    const w = formal ? 0.57 : 0.68, s = formal ? 0.68 : 0.45;
+    const hf = formal ? 1.80 : 1.55, ridge = formal ? 0.72 : 0.62, over = 0.12;
     const zr = s * k; // roof height at the dormer front
     const zt = zr + hf;
     const dt = zt / k; // depth where the cheek tops meet the roof
