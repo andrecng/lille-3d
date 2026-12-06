@@ -264,7 +264,9 @@ export function QuestChatView({
           </Link>
 
           <div className={styles.headerCenter}>
-            <BrandLogo variant="menthe" size="sm" showWordmark />
+            <Link href="/" className="inline-flex items-center transition-opacity hover:opacity-90">
+              <BrandLogo variant="menthe" size="sm" showWordmark />
+            </Link>
             <span className={styles.headerDivider} aria-hidden="true">
               /
             </span>

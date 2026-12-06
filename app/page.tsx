@@ -308,6 +308,14 @@ export default function WorldPage() {
       <TopBar
         onToggleChat={handleToggleChat}
         chatOpen={chatOpen}
+        onLogoClick={() => {
+          setChatOpen(false);
+          setHubOpen(false);
+          setSelectedQuestId(null);
+          setFocusTarget(null);
+          setSpaceFocus("overview");
+          setScale("QUARTIER");
+        }}
         centerSlot={
           <GameHubLauncher
             onOpen={(tab) => {

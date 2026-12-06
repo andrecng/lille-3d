@@ -32,6 +32,7 @@ interface TopBarProps {
   onToggleChat?: () => void;
   chatOpen?: boolean;
   centerSlot?: React.ReactNode;
+  onLogoClick?: () => void;
 }
 
 type AccountCategory = "eleve" | "entreprise" | "public";
@@ -78,7 +79,7 @@ function AccountAvatar({
   );
 }
 
-export function TopBar({ backHref, backLabel, onToggleChat, centerSlot }: TopBarProps) {
+export function TopBar({ backHref, backLabel, onToggleChat, centerSlot, onLogoClick }: TopBarProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { currentUser, setCurrentUser, resetDemoState } = useOdyssey();
@@ -201,6 +202,11 @@ export function TopBar({ backHref, backLabel, onToggleChat, centerSlot }: TopBar
         <div className="flex items-center gap-4">
           <Link
             href="/"
+            onClick={() => {
+              setMenuOpen(false);
+              setExplorersOpen(false);
+              onLogoClick?.();
+            }}
             className="group flex items-center transition-opacity hover:opacity-90 focus:outline-none"
           >
             <BrandLogo

@@ -65,7 +65,9 @@ function MobileVoteContent() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex flex-col">
-            <BrandLogo variant="menthe" size="sm" showWordmark />
+            <Link href="/" className="transition-opacity hover:opacity-90">
+              <BrandLogo variant="menthe" size="sm" showWordmark />
+            </Link>
             <div className="mt-1 font-mono text-[11px] uppercase tracking-[0.16em] text-[#8ba6f7]">
               Le Conseil · Vote en direct
             </div>
