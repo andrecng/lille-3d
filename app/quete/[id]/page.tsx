@@ -10,21 +10,18 @@ import React, {
 } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import dynamic from "next/dynamic";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   AlertTriangle,
   ArrowRight,
   Bot,
   Check,
   Compass,
-  Hand,
   History,
   Loader2,
   MapPin,
   RefreshCw,
   RotateCcw,
-  Sparkles,
   Users,
   User,
 } from "lucide-react";
@@ -32,7 +29,6 @@ import { TopBar } from "@/components/TopBar";
 import { CouncilOverlay } from "@/components/CouncilOverlay";
 import { QuestAgentPanel } from "@/components/QuestAgentPanel";
 import { QuestLearning } from "@/components/QuestLearning";
-import { HandmadeModal } from "@/components/HandmadeModal";
 import { OdysseyAscii } from "@/components/ascii/OdysseyAscii";
 import type { AsciiMode, AsciiPalette } from "@/components/ascii/ascii-shaders";
 import { AI_AGENTS, HUMAN_ROLES, SCALE_META, getDemoAgentResponse } from "@/data/quests";
@@ -43,16 +39,8 @@ import {
   AgentsResponse,
   DecisionOption,
   HumanRoleId,
-  Sketch3DObject,
 } from "@/lib/types";
 
-const PrimitiveObject3D = dynamic(
-  () =>
-    import("@/components/PrimitiveObject3D").then(
-      (mod) => mod.PrimitiveObject3D
-    ),
-  { ssr: false }
-);
 
 type AgentStatus = "idle" | "working" | "waiting" | "done";
 
@@ -105,21 +93,14 @@ function QuestWorkspaceContent() {
   const {
     quests,
     currentUser,
-    handmadeObjects,
     roleRotationOffset,
     recordDecision,
-    addHandmadeObject,
     rotateRoles,
   } = useOdyssey();
 
   const quest = useMemo(
     () => quests.find((q) => q.id === questId) ?? quests[quests.length - 1],
     [quests, questId]
-  );
-
-  const questObjects = useMemo(
-    () => handmadeObjects.filter((o) => o.questId === quest.id),
-    [handmadeObjects, quest.id]
   );
 
   const [cap, setCap] = useState<CapId | null>(null);
@@ -135,7 +116,6 @@ function QuestWorkspaceContent() {
   const [resolvedChoice, setResolvedChoice] = useState<DecisionOption | null>(
     null
   );
-  const [handmadeOpen, setHandmadeOpen] = useState(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   useEffect(() => {
@@ -333,7 +313,7 @@ function QuestWorkspaceContent() {
   // Entrée = feu vert (pratique pendant la démo)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Enter" || councilOpen || handmadeOpen) return;
+      if (e.key !== "Enter" || councilOpen) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "BUTTON") return;
       if (awaitingValidation) {
@@ -343,7 +323,7 @@ function QuestWorkspaceContent() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [awaitingValidation, councilOpen, handmadeOpen, handleValidate]);
+  }, [awaitingValidation, councilOpen, handleValidate]);
 
   const handleCouncilComplete = (
     chosenOption: DecisionOption,
@@ -372,10 +352,6 @@ function QuestWorkspaceContent() {
     advance();
   };
 
-  const handlePlaceObject = (obj: Sketch3DObject) => {
-    addHandmadeObject(quest.id, obj);
-  };
-
   const scaleMeta = SCALE_META[quest.scale];
   const executingIdx = executing
     ? reviews[lastStep?.id ?? ""]?.kind === "revu" && !nextStepPending()
@@ -395,7 +371,7 @@ function QuestWorkspaceContent() {
       <TopBar backHref="/" backLabel="Retour à la carte" compact />
 
       {/* En-tête : la quête + le principe « vous pilotez, l'IA exécute » */}
-      <section className="relative overflow-hidden border-b border-[#315158]/50 bg-[#051d1a]/82 px-5 py-5 backdrop-blur-md">
+      <section className="relative overflow-hidden border-b border-[#315158]/50 bg-[#051d1a]/82 px-5 py-3.5 backdrop-blur-md">
         <OdysseyAscii
           mode="field"
           palette="aurora"
@@ -463,17 +439,9 @@ function QuestWorkspaceContent() {
                 className="inline-flex items-center gap-2 rounded-xl border border-[#315158] px-4 py-3 text-sm font-semibold text-[#b0edc4] transition hover:border-[#b0edc4]"
               >
                 <Bot className="h-4 w-4" aria-hidden="true" />
-                Mes agents
+                Questions de l&apos;équipe
               </a>
             )}
-            <button
-              type="button"
-              onClick={() => setHandmadeOpen(true)}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#7791c6]/50 bg-[#011412]/75 px-4 py-3 text-sm font-semibold text-[#c8d6ff] backdrop-blur transition hover:border-[#b0edc4]/60 hover:text-[#ecf7f1]"
-            >
-              <Hand className="h-4 w-4 text-[#8ba6f7]" />
-              <span>Ajouter avec mes mains</span>
-            </button>
             {agentPlan && (
               <button
                 type="button"
@@ -625,13 +593,7 @@ function QuestWorkspaceContent() {
 
         {/* CENTRE : le carnet de bord — ordres humains, exécution IA, feux verts */}
         <section className="space-y-4 lg:col-span-5">
-          {currentUser.accountType === "eleve" && (
-            <QuestAgentPanel
-              key={JSON.stringify([quest.id, currentUser.id])}
-              quest={quest}
-            />
-          )}
-          <div className="board-card flex min-h-[580px] flex-col rounded-2xl p-5">
+          <div className="board-card flex flex-col rounded-2xl border-2 !border-[#f5c96b]/45 p-5 shadow-[0_0_40px_rgba(245,201,107,0.08)]">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-[#315158]/45 pb-4">
               <div>
                 <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.2em] text-[#f5c96b]">
@@ -943,6 +905,13 @@ function QuestWorkspaceContent() {
               </div>
             )}
           </div>
+          {currentUser.accountType === "eleve" && (
+            /* Juste sous le briefing : les questions que l'équipe pose aux agents */
+            <QuestAgentPanel
+              key={JSON.stringify([quest.id, currentUser.id])}
+              quest={quest}
+            />
+          )}
         </section>
 
         {/* DROITE : l'exécution — l'équipe IA, aux ordres des élèves */}
@@ -1025,27 +994,6 @@ function QuestWorkspaceContent() {
             </div>
           </div>
 
-          {questObjects.length > 0 && (
-            <div className="board-card rounded-2xl p-4">
-              <div className="mb-3 flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-[#b0edc4]">
-                <Sparkles className="h-4 w-4" />
-                <span>Posé avec vos mains ({questObjects.length})</span>
-              </div>
-              <PrimitiveObject3D
-                object={questObjects[0]}
-                planet={quest.planet}
-                heightClass="h-44"
-              />
-              <div className="mt-2.5">
-                <div className="text-sm font-bold text-[#ecf7f1]">
-                  {questObjects[0].name}
-                </div>
-                <p className="mt-0.5 text-xs text-[#8ca8a3]">
-                  {questObjects[0].description}
-                </p>
-              </div>
-            </div>
-          )}
         </aside>
       </main>
 
@@ -1060,15 +1008,6 @@ function QuestWorkspaceContent() {
         />
       )}
 
-      <AnimatePresence>
-        {handmadeOpen && (
-          <HandmadeModal
-            quest={quest}
-            onClose={() => setHandmadeOpen(false)}
-            onPlaceObject={handlePlaceObject}
-          />
-        )}
-      </AnimatePresence>
     </div>
   );
 }
