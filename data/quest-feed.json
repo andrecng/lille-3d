@@ -1,0 +1,188 @@
+[
+  {
+    "id": "fives-ateliers",
+    "type": "completed",
+    "className": "3e B",
+    "school": "Collège des Fabriques",
+    "questId": "friche-fives",
+    "time": "Ce matin",
+    "text": "On a gardé la grande halle pour les ateliers et libéré une cour pour le quartier. Les maquettes sont exposées à l’entrée : on cherche encore des idées pour l’ombre.",
+    "reactions": {
+      "idea": 13,
+      "unsure": 1,
+      "changed": 3
+    },
+    "replies": 4
+  },
+  {
+    "id": "chaleur-thermometres",
+    "type": "help",
+    "className": "4e A",
+    "school": "Collège des Trois-Horloges",
+    "questId": "lille-euralille-ilot-fraicheur",
+    "time": "Ce matin",
+    "text": "Quelqu’un peut mesurer la température sur la dalle d’Euralille à 14 h ? Notre classe ne peut y passer que le matin. Il nous faut un point à l’ombre et un au soleil.",
+    "reactions": {
+      "idea": 8,
+      "unsure": 0,
+      "changed": 0
+    },
+    "replies": 3
+  },
+  {
+    "id": "velo-changement",
+    "type": "changed",
+    "className": "3e C",
+    "school": "Collège du Pont-aux-Livres",
+    "questId": "lille-porte-des-postes-mobilite",
+    "time": "Hier",
+    "speaker": "Mina",
+    "text": "Je voulais le trajet le plus court. Quand Jules a montré le carrefour où son frère doit descendre du vélo, j’ai changé d’avis. On teste le détour avec lui lundi.",
+    "reactions": {
+      "idea": 11,
+      "unsure": 1,
+      "changed": 5
+    },
+    "replies": 2
+  },
+  {
+    "id": "citadelle-inventaire",
+    "type": "proposed",
+    "className": "5e A",
+    "school": "Collège des Lucioles du Nord",
+    "sponsor": "Laboratoire des Écologies de Quartier",
+    "questId": "lille-citadelle-trame-noire",
+    "time": "Hier",
+    "text": "Le labo nous propose de noter les zones encore éclairées au crépuscule et de relever où passent les chauves-souris. On commence autour de la Citadelle.",
+    "reactions": {
+      "idea": 9,
+      "unsure": 0,
+      "changed": 0
+    },
+    "replies": 3
+  },
+  {
+    "id": "eau-rejets",
+    "type": "help",
+    "className": "3e A",
+    "school": "Collège des Rives-Claires",
+    "questId": "lille-lambersart-berges-deule",
+    "time": "Hier",
+    "text": "On a des relevés des berges après l’orage, mais aucun relevé par temps sec. Une autre classe peut-elle refaire le même trajet demain ?",
+    "reactions": {
+      "idea": 7,
+      "unsure": 1,
+      "changed": 0
+    },
+    "replies": 4
+  },
+  {
+    "id": "marche-bacs",
+    "type": "completed",
+    "className": "4e C",
+    "school": "Collège des Tisserands d’Argile",
+    "questId": "lille-wazemmes-marche-zero-dechet",
+    "time": "Hier",
+    "text": "Les commerçants ont testé trois points de retour pour les bocaux consignés. Après deux dimanches, on a déplacé le point le moins utilisé près de l’arrêt de bus.",
+    "reactions": {
+      "idea": 16,
+      "unsure": 2,
+      "changed": 1
+    },
+    "replies": 6
+  },
+  {
+    "id": "oasis-mairie",
+    "type": "proposed",
+    "className": "4e B",
+    "school": "Collège du Verger-des-Vents",
+    "sponsor": "Maison municipale des cours fraîches",
+    "questId": "cours-ecole-vegetalisees",
+    "time": "Il y a 2 jours",
+    "text": "La mairie nous met au défi de rafraîchir une cour en gardant de la place pour jouer au ballon. On va d’abord relever les coins qui restent en plein soleil à midi.",
+    "reactions": {
+      "idea": 14,
+      "unsure": 2,
+      "changed": 1
+    },
+    "replies": 5
+  },
+  {
+    "id": "livraisons-vieux-lille",
+    "type": "changed",
+    "className": "3e A",
+    "school": "Collège des Fenêtres Bleues",
+    "questId": "lille-moulins-velo-cargo",
+    "time": "Il y a 2 jours",
+    "speaker": "Amel",
+    "text": "Je proposais de remplacer les camionnettes dès la première semaine. Les livreurs nous ont montré les colis qui ne passent pas dans leurs vélos. On teste d’abord sur deux rues.",
+    "reactions": {
+      "idea": 10,
+      "unsure": 3,
+      "changed": 4
+    },
+    "replies": 4
+  },
+  {
+    "id": "memoire-enregistrements",
+    "type": "completed",
+    "className": "3e D",
+    "school": "Collège des Fils de Cuivre",
+    "questId": "lille-hellemmes-ateliers-rail",
+    "time": "Il y a 3 jours",
+    "text": "On a installé trois extraits d’entretiens devant les anciens ateliers du rail. Les familles peuvent proposer des photos avec l’accord de leurs proches.",
+    "reactions": {
+      "idea": 19,
+      "unsure": 0,
+      "changed": 2
+    },
+    "replies": 7
+  },
+  {
+    "id": "gare-plan-arrosage",
+    "type": "help",
+    "className": "5e B",
+    "school": "Collège des Toits Rouges",
+    "questId": "lille-st-maurice-verger-urbain",
+    "time": "Il y a 3 jours",
+    "text": "On a placé les arbres sur la maquette, mais il faut encore les arroser les deux premiers étés. Une autre classe a-t-elle testé des réservoirs d’eau de pluie ?",
+    "reactions": {
+      "idea": 6,
+      "unsure": 1,
+      "changed": 0
+    },
+    "replies": 2
+  },
+  {
+    "id": "accueil-guide",
+    "type": "proposed",
+    "className": "4e A",
+    "school": "Collège de la Place Ronde",
+    "sponsor": "Association La Boussole Commune",
+    "questId": "lille-vauban-bibliotheque-outils",
+    "time": "Il y a 4 jours",
+    "text": "L’association nous propose d’ouvrir l’atelier de réparation aux familles du quartier. À nous de choisir les outils du premier prêt et de dessiner les consignes.",
+    "reactions": {
+      "idea": 12,
+      "unsure": 1,
+      "changed": 0
+    },
+    "replies": 5
+  },
+  {
+    "id": "deule-conditions-ouverture",
+    "type": "changed",
+    "className": "3e E",
+    "school": "Collège de la Petite Écluse",
+    "questId": "deule-baignable",
+    "time": "Il y a 4 jours",
+    "speaker": "Jade",
+    "text": "Je pensais qu’il suffisait de dire « l’eau est propre ». Après le Conseil, on veut surtout expliquer quand un bassin ferme et où consulter le dernier relevé.",
+    "reactions": {
+      "idea": 10,
+      "unsure": 0,
+      "changed": 4
+    },
+    "replies": 3
+  }
+]

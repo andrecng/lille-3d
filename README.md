@@ -1,77 +1,159 @@
-# Odyssée — l'école des quêtes, sur Lille 3D
+# ODYSSÉE — L'école des quêtes
 
-> Branche `odyssee` : Odyssée construite par-dessus la ville. Les quêtes, les agents, le Conseil et les conséquences vivent dans Lille 3D. `?libre=1` remet le monde ouvert d'origine (voiture, trafic, heure).
+> *« It's the quest, not the result. »*
 
-## Odyssée en bref
+Projet de l'arène **Education of Tomorrow** de la **Vibe Coding Arena II** (EuraTechnologies, Lille, 5-6 décembre 2026).
 
-- **Les quêtes** : `src/odyssee/quests.json` (une quête = un objet ; 5 types : Enquêter, Construire, Arbitrer, Rassembler, Transmettre). Seule la Deûle est jouable de bout en bout, les autres ont leur fiche.
-- **La boucle** : on marche vers une balise lumineuse → fiche de quête → les agents (Nora, Soren, Mila, Thémis) déroulent le plan et s'arrêtent sur la décision → Conseil avec vote par téléphone (`/vote.html`, QR code à l'écran) → la conséquence se construit dans la ville → profil sans note.
-- **Code** : la logique est dans `src/odyssee/index.js`, tout l'affichage dans `src/odyssee/hud.js` + `odyssee.css` (à refaire d'après les maquettes sans toucher à la logique). Fonctions serveur dans `api/` (Vercel en prod, servies par Vite en dev).
-- **Raccourcis démo** : `P` vol jusqu'à la Deûle · `Entrée` lance la quête · `1` `2` `3` choisit l'option au Conseil · `Échap` ferme.
-- **IA en direct** (optionnel) : variables Vercel `ODYSSEE_LIVE_AI=true` et `ANTHROPIC_API_KEY`. Sinon, scénario écrit (instantané, ne plante jamais sur scène).
-
-## Outils
-
-| Commande | Rôle |
-| --- | --- |
-| `npm run bake` | Pré-télécharge la ville autour de chaque quête dans `public/osm/` (à lancer une fois sur une machine avec internet, puis commit). La démo ne dépend plus d'OpenStreetMap ni du wifi. |
-| `npm run test:flow` | Test de bout en bout dans Chrome, captures dans `captures/flow/` (serveur de dev lancé). |
-| `npm run bench` | Mesure FPS / à-coups / draw calls par niveau de qualité sur le vrai PC de démo. `?perf=1` affiche les mêmes chiffres à l'écran. |
-| `npm run video` | Rend le vol de démo image par image en 4K 60 i/s parfaitement fluide (idéal sur une machine GPU UpCloud), puis encode avec ffmpeg. |
+**En une phrase :** Odyssée est une école où l'IA fait le travail, et où les élèves apprennent ce qu'elle ne fera jamais à leur place : se poser les bonnes questions, décider ensemble et aller au bout d'une quête réelle.
 
 ---
 
-# Lille 3D — Open World OSM (Three.js)
+## Sommaire
 
-Prototype open-world 3D de **Lille** en streaming temps réel depuis OpenStreetMap (`api.openstreetmap.org/api/0.6/map.json`), construit avec **Vite** et **Three.js**.
+1. [La thèse](#1-la-thèse)
+2. [Le problème](#2-le-problème)
+3. [La solution](#3-la-solution)
+4. [Avancement du projet](#4-avancement-du-projet)
+5. [Le parcours de démo](#5-le-parcours-de-démo)
+6. [Organisation de l'équipe](#6-organisation-de-léquipe)
+7. [Démarrage technique](#7-démarrage-technique)
+8. [Sécurité et Ship Clean](#8-sécurité-et-ship-clean)
 
-## Lancer en local
+---
+
+## 1. La thèse
+
+En 1913, le General Education Board, financé par Rockefeller, publie *The Country School of To-morrow* : « l'école de demain ». L'école de masse sert alors à former des travailleurs pour l'économie industrielle.
+
+Plus d'un siècle plus tard, l'école n'a presque pas changé. Or l'IA rédige, calcule, code et conçoit. Si elle exécute l'essentiel du travail, **à quoi sert l'école ?**
+
+Notre réponse, en partant des fonctions de l'école :
+
+| Fonction de l'école | Avec une IA qui exécute |
+| --- | --- |
+| Qualifier pour un métier | S'effondre : l'IA produit |
+| Transmettre le savoir | Devient gratuit : l'IA sait et explique |
+| Sélectionner par le diplôme | Perd son sens |
+| Socialiser, vivre ensemble | Devient centrale : décider ensemble de ce que font les machines |
+| Faire grandir, devenir soi | Devient la mission principale |
+
+Le mot « école » vient du grec *scholè* : le temps libre. Libérée de la production, l'école peut revenir à son sens premier.
+
+Et le changement dépasse l'école : la chaîne école → emploi → entreprise se transforme. Odyssée prépare à **une société des quêtes**, où chacun contribue en menant des quêtes plutôt qu'en occupant un poste.
+
+## 2. Le problème
+
+> **L'école apprend encore aux élèves à exécuter. Or l'IA exécute déjà. Personne ne leur apprend à décider.**
+
+- L'école évalue ce que l'IA fait le mieux : retenir, calculer, rendre la bonne réponse.
+- Elle n'évalue pas ce qui va compter : poser les bonnes questions, juger, arbitrer à plusieurs, assumer un choix.
+
+## 3. La solution
+
+Odyssée est une **application web** : un **jumeau numérique de la ville réelle** dans lequel des équipes d'élèves mènent de vraies quêtes.
+
+1. **Choisir une quête réelle**, à l'échelle qui appelle l'élève : son quartier (rendre la Deûle baignable), son pays, la planète. L'espace est la dernière frontière, débloquée plus tard.
+2. **Questionner** des personnages IA (riverain, biologiste, élu) avant de proposer quoi que ce soit.
+3. **Explorer avec ses sens** : terrain, photos, dessins, maquettes. Un dessin papier devient un objet 3D dans le monde.
+4. **L'IA exécute** : 4 agents (Ingénieure, Chercheur, Designer, Juriste) produisent le plan, puis **s'arrêtent net** à chaque choix clé.
+5. **Décider ensemble au Conseil** : chaque élève vote depuis son téléphone (QR code), avec un rôle (Capitaine, Sceptique, Voix des habitants, Gardien du futur) et un argument.
+6. **Voir les conséquences** : une simulation à 10 ans s'affiche sur la carte.
+7. **Hériter** : chaque décision reste dans le monde, et la promotion suivante en hérite.
+8. **Pas de note** : un profil de jugement (Questionner, Décider, Argumenter, Coopérer, Persévérer).
+
+**Principe d'équité :** un seul écran par équipe suffit, sans abonnement par enfant. L'IA ne doit pas creuser l'écart entre les familles.
+
+**Modèle économique :** licence par établissement payée par les collectivités (départements pour les collèges, régions pour les lycées), quêtes sponsorisées par des entreprises, fondations ou laboratoires, puis une version adulte pour la reconversion.
+
+## 4. Avancement du projet
+
+*Dernière mise à jour : samedi 5 décembre, 18 h.*
+
+| Statut | Élément |
+| --- | --- |
+| ✅ Fait | MVP v1 : globe 3D, espace de quête, agents IA, Conseil avec vote QR, simulation 10 ans, « Ajouter avec mes mains », profil, mode démo sans clé API |
+| 🔄 En cours | Refonte « la Terre d'abord » : vraie carte de Lille aux niveaux Quartier et Pays, espace en niveau bonus |
+| 🔄 En cours | Quête principale de la démo : passer de la serre sur Mars à la Deûle baignable |
+| 🔄 En cours | Maquettes UI haute qualité (génération d'images), puis intégration dans le front |
+| ⏳ À faire | Contenu complet de la quête Deûle : 5 étapes, question du Conseil, cartes de décision et conséquences |
+| ⏳ À faire | Option « waouh » : Lille en 3D photoréaliste (CesiumJS) |
+| ✅ Fait | Pitch vivant en ASCII sur l'URL publique : `/pitch` (← → ou Espace pour naviguer, F plein écran, D ouvre la démo, QR code final) |
+| ⏳ À faire | Vidéo de secours sous-titrée |
+| ⏳ À faire | Déploiement Vercel et test sur vidéoprojecteur |
+
+### Échéances
+
+| Quand | Quoi |
+| --- | --- |
+| Dimanche 10 h - 12 h | Inscription aux battles par le capitaine, sur le site VCA |
+| Dimanche vers 11 h | Gel du code, enregistrement de la vidéo de secours |
+| Dimanche 13 h - 15 h | Battles : 1 min problème et solution, 2 min de démo |
+| Dimanche 15 h | Clôture des développements, lien déposé sur la page d'équipe |
+| Dimanche 15 h 30 | Finale : 5 min de pitch, 5 min de questions |
+
+Rappel : pas de son pendant la démo, et un lien qui ne marche pas au moment de passer élimine l'équipe.
+
+## 5. Le parcours de démo
+
+Parcours cible (2 minutes, sans son) :
+
+1. Vue 3D de Lille : les quêtes locales s'allument.
+2. Clic sur « Rendre la Deûle baignable » : les agents IA déroulent le plan, puis s'arrêtent sur une décision.
+3. Le Conseil : les jurés votent par QR code, avec une carte de rôle en main.
+4. La conséquence s'affiche sur la carte de Lille, avec la mention « héritée par la promo 2027 ».
+5. Dézoom final jusqu'à la Terre, puis aperçu de Mars : la dernière frontière.
+
+## 6. Organisation de l'équipe
+
+| Membre | Responsabilité |
+| --- | --- |
+| Membre 1 | Front, carte et 3D, intégration des maquettes |
+| Membre 2 | Contenu des quêtes, agents IA, prompts |
+| Membre 3 | Pitch, slides, vidéo de secours |
+
+Outils : Claude Code, Gemini / Antigravity, ChatGPT.
+
+**Avant de pousser du code : `git pull` d'abord**, pour ne pas écraser le travail des autres.
+
+## 7. Démarrage technique
+
+**Stack :** Next.js, TypeScript, Tailwind, react-three-fiber, framer-motion, Supabase Realtime (optionnel), API Claude côté serveur, Zod.
 
 ```bash
 npm install
+cp .env.example .env.local
 npm run dev
 ```
 
-Ouvrir `http://localhost:5173/`.
+Ouvrez [http://localhost:3000](http://localhost:3000). Par défaut, `NEXT_PUBLIC_DEMO_MODE=true` active les scénarios pré-écrits et les objets 3D de démonstration, sans aucune clé API.
 
-## Contrôles
+### Activer l'IA réelle (Claude côté serveur)
 
-- `Z/W` `Q/A` `S` `D` ou Flèches : Déplacer le personnage / conduire
-- `Shift` : Sprint · `Espace` : Saut / Frein à main
-- `F` ou `E` : Monter / descendre de la voiture
-- `R` : Rappeler la voiture devant soi
-- `V` : Changer de caméra (3e personne / Épaule GTA / 1re personne / Drone)
-- `T` : Changer l'heure (Coucher de soleil / Jour / Nuit)
-- `M` (ou clic sur la mini-map) : Grande carte interactive avec noms de rues et téléportation au clic
-- Clic + glisser (ou double-clic pour pointer lock) : Tourner la caméra · Molette : Zoom
+Dans `.env.local` (ou dans les variables d'environnement Vercel) :
 
-## Architecture
+```env
+NEXT_PUBLIC_DEMO_MODE=false
+ANTHROPIC_API_KEY=sk-ant-...
+```
 
-- `src/coords.js` : Projection locale en mètres centrée sur la Grand'Place de Lille (`50.6369, 3.0635`) + points de téléportation
-- `src/osm.js` : Streaming de chunks `320m × 320m` via `api.openstreetmap.org/api/0.6/map.json` (+ fallback Overpass + seed local `public/seed_0_0.json` pour démarrage instantané)
-- `src/chunkBuilder.js` : Construction fusionnée des bâtiments (vitrines RDC + étages + parapets), routes, parcs, eau, arbres & lampadaires en `InstancedMesh`
-- `src/textures.js` : Textures PBR procédurales (diffuse, bump, roughnessMap, emissive nuit) + sky dome atmosphérique avec nuages cumulus
-- `src/post.js` : Post-processing (`EffectComposer`, `UnrealBloomPass` HDR sélectif, ACES Filmic + Color Grading) + baking `PMREM` depuis le ciel
-- `src/entities.js` : Personnage animé + voiture sportive
-- `src/traffic.js` : Trafic IA suivant les vraies routes OSM
-- `src/collision.js` : Collisions 2D glissantes contre les bâtiments + anti-collision caméra
-- `src/minimap.js` : Mini-map + grande carte avec noms de rues OSM et détection de la rue courante
+### Activer Supabase Realtime (optionnel)
 
-## Branche `realisme-grandplace` (essai de réalisme)
+Si `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_ANON_KEY` sont définis, les votes du Conseil passent par Supabase Realtime Broadcast. Sinon, l'application bascule sur `BroadcastChannel` et l'endpoint `/api/votes`, pour que les téléphones puissent voter immédiatement.
 
-- **Rendu** : three.js r187 `WebGPURenderer` (repli WebGL2 automatique). Ciel, brume atmosphérique, lumière et ombres en cascade viennent du kit *world-taste* de fjord-flight (`src/lib/`, licence MIT).
-- **Heure unique** : `src/look.js` définit une piste jour → après-midi → heure dorée → coucher → nuit qui pilote ciel, brume, soleil, exposition et fenêtres allumées. Touche `T` pour changer, ou `?time=0..1`.
-- **Image** : occlusion ambiante GTAO, bloom sur les vraies sources de lumière, ACES, étalonnage léger.
-- **Toits** : `src/roofs.js` génère des toits à croupes sur n'importe quelle emprise OSM (squelette droit), coupés à plat sur les grands bâtiments, en ardoise ou en tuiles flamandes. Tags `roof:*`, `building:part`, `min_height` respectés.
-- **Façades** : `src/facade.js`, un matériau procédural par bâtiment (enduit crème, rose, ocre, pierre, brique flamande), travées et étages réguliers, encadrements, vitrines, salissures.
-- **OSM** : multipolygones (Vieille Bourse, CCI, Opéra), cours intérieures, places pavées, plus de bâtiments en double entre zones.
-- **Plans fixes** pour comparer aux photos : `?shot=grandplace|bourse|rue|drone&hud=0`.
+### Structure
 
-## Jouer et tester
+| Dossier | Contenu |
+| --- | --- |
+| `app/` | Pages : pitch (`/pitch`), monde (`/`), quête (`/quete/[id]`), vote mobile (`/vote/[questId]`), profil (`/profil/[eleve]`), routes API |
+| `components/` | Globe 3D, overlay du Conseil, objets faits main, radar, barre du haut |
+| `data/quests.ts` | Quêtes, agents IA, rôles humains, scénarios de démo |
+| `lib/` | Types, adaptateur IA, état global, temps réel |
+| `public/textures/` | Textures Terre, Lune et Mars (NASA, libres de droits) |
 
-- En ligne : https://lille-3d.vercel.app (mis à jour à chaque push sur `main`)
-- Mobile : paysage + ⛶, pouce gauche pour marcher, pouce droit pour regarder, 🚗 voiture, ⚡ sprint, ⤒ saut / frein
-- Qualité : automatique (`low` sur téléphone), ou `?quality=low|medium|high`
-- Plans fixes : `?shot=grandplace|bourse|rue|drone&hud=0&time=0..1`
-- `npm run capture` : captures des plans fixes dans `captures/` (dev server lancé, Chrome installé)
-- `npm run test:mobile` : partie simulée sur téléphone (joystick, regard, voiture)
+## 8. Sécurité et Ship Clean
+
+- Aucune clé API dans le code ni côté client : les appels IA passent par `/api/agents` et `/api/sketch`, côté serveur, via un adaptateur (`lib/ai-provider.ts`).
+- Validation stricte des entrées et des sorties IA avec Zod.
+- Uploads d'images limités à 4 Mo, avec filtrage MIME strict.
+- Réponses IA mises en cache pour la démo, afin d'économiser les tokens.
+- Toutes les quêtes et tous les porteurs affichés sont fictifs, et indiqués comme tels.

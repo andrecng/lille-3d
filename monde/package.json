@@ -1,0 +1,28 @@
+{
+  "name": "lille-3d",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5173 --host",
+    "build": "vite build",
+    "preview": "vite preview --port 5173",
+    "capture": "node tools/capture.mjs http://localhost:5173 captures shot grandplace bourse voixdunord rue drone colonne --time=0.4",
+    "test:mobile": "node tools/mobile-test.mjs",
+    "test:flow": "node tools/flow-test.mjs",
+    "bake": "node tools/bake-osm.mjs",
+    "bench": "node tools/bench.mjs",
+    "video": "node tools/render-video.mjs",
+    "prebuild": "node tools/bake-osm.mjs || echo 'ville hors ligne : téléchargement incomplet, la démo retombe sur OSM en direct'"
+  },
+  "dependencies": {
+    "mp4-muxer": "^5.2.2",
+    "qrcode": "^1.5.4",
+    "straight-skeleton": "^3.0.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.2",
+    "vite": "^7.3.8"
+  }
+}

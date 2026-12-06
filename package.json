@@ -1,28 +1,42 @@
 {
-  "name": "lille-3d",
-  "private": true,
+  "name": "hackaton",
   "version": "0.1.0",
-  "type": "module",
+  "private": true,
   "scripts": {
-    "dev": "vite --port 5173 --host",
-    "build": "vite build",
-    "preview": "vite preview --port 5173",
-    "capture": "node tools/capture.mjs http://localhost:5173 captures shot grandplace bourse voixdunord rue drone colonne --time=0.4",
-    "test:mobile": "node tools/mobile-test.mjs",
-    "test:flow": "node tools/flow-test.mjs",
-    "bake": "node tools/bake-osm.mjs",
-    "bench": "node tools/bench.mjs",
-    "video": "node tools/render-video.mjs",
-    "prebuild": "node tools/bake-osm.mjs || echo 'ville hors ligne : téléchargement incomplet, la démo retombe sur OSM en direct'"
+    "build:monde": "npm --prefix monde ci --no-audit --no-fund && MONDE_BASE=/monde/ MONDE_OUT=../public/monde npm --prefix monde run build",
+    "predev": "node -e \"process.exit(require('fs').existsSync('public/monde/index.html')?0:1)\" || npm run build:monde",
+    "dev": "next dev",
+    "prebuild": "npm run build:monde",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test:flow": "node tools/flow-test.mjs"
   },
   "dependencies": {
-    "mp4-muxer": "^5.2.2",
-    "qrcode": "^1.5.4",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "@supabase/supabase-js": "^2.120.0",
+    "framer-motion": "^15.0.1",
+    "lucide-react": "^1.88.0",
+    "maplibre-gl": "^6.21.0",
+    "next": "16.5.0",
+    "qrcode.react": "^4.2.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "straight-skeleton": "^3.0.0",
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/three": "^0.187.0",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.0",
     "playwright-core": "^1.65.2",
-    "vite": "^7.3.8"
+    "tailwindcss": "4.3.3",
+    "typescript": "^5"
   }
 }

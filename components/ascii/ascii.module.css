@@ -1,0 +1,45 @@
+.ascii {
+  display: block;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 30% 30%, rgba(176, 237, 196, 0.22), transparent 55%),
+    radial-gradient(circle at 75% 70%, rgba(119, 145, 198, 0.28), transparent 60%),
+    #011412;
+}
+
+.ascii[data-palette="mint"] {
+  background:
+    radial-gradient(circle at 40% 35%, rgba(176, 237, 196, 0.28), transparent 60%),
+    #011412;
+}
+
+.ascii[data-palette="periwinkle"] {
+  background:
+    radial-gradient(circle at 55% 45%, rgba(119, 145, 198, 0.34), transparent 62%),
+    #011412;
+}
+
+.ascii[data-palette="ink-on-mint"] {
+  background:
+    radial-gradient(circle at 45% 40%, rgba(119, 145, 198, 0.25), transparent 60%),
+    #b0edc4;
+}
+
+.ascii canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.ascii canvas[data-rendering] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ascii canvas {
+    display: none;
+  }
+}

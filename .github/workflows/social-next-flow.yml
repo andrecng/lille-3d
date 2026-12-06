@@ -1,0 +1,39 @@
+name: Parcours Social Odyssée Next
+on:
+  push:
+    branches: [codex/social-next-flow]
+    paths: [.github/workflows/social-next-flow.yml]
+permissions:
+  contents: read
+jobs:
+  flow:
+    runs-on: macos-15
+    timeout-minutes: 18
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      ODYSSEE_FLOW_CAPTURES: captures/flow
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 63aeb73978798cbce8af4e6c7e8440bd8eacce70
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Tester sur Chrome avec réseau extérieur bloqué
+        run: |
+          npm run start -- --hostname 127.0.0.1 --port 3038 >/tmp/odyssee-next.log 2>&1 &
+          for attempt in $(seq 1 50); do
+            if curl -fsS http://127.0.0.1:3038/ -o /dev/null; then break; fi
+            sleep 1
+          done
+          npm run test:flow -- http://127.0.0.1:3038
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: odyssee-social-next-captures
+          path: |
+            captures/flow/
+            /tmp/odyssee-next.log
