@@ -650,11 +650,25 @@ function CameraRig({
     }
   });
 
+  const zoomBounds =
+    scale === "PLANETE"
+      ? { min: 3.1, max: 12 }
+      : spaceFocus === "moon"
+      ? { min: 1.35, max: 24 }
+      : spaceFocus === "mars"
+      ? { min: 2.1, max: 24 }
+      : { min: 3.0, max: 28 };
+
   return (
     <OrbitControls
       ref={controlsRef}
       enablePan={false}
-      enableZoom={false}
+      enableZoom={scale === "ESPACE" || scale === "PLANETE"}
+      enableDamping
+      dampingFactor={0.07}
+      zoomSpeed={0.85}
+      minDistance={zoomBounds.min}
+      maxDistance={zoomBounds.max}
       rotateSpeed={0.55}
       onStart={() => {
         isUserInteracting.current = true;
