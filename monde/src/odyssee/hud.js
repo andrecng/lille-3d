@@ -31,6 +31,7 @@ export function createHud({ data, actions }) {
     b.hidden = true;
     b.innerHTML = `<span>Quête à proximité</span><b></b><i></i>`;
     wrap.appendChild(b);
+    root.querySelector("#ody-hint").innerHTML = "Marche vers une lumière pour découvrir une quête · <kbd>P</kbd> reprendre ta mission sur Mars";
   }
 
   const $ = (id) => root.querySelector(`#${id}`);

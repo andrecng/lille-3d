@@ -1,10 +1,9 @@
 "use client";
 
 import React, { Suspense, useMemo, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import Link from "next/link";
 import {
-  ArrowLeftRight,
   Award,
   Compass,
   MessageSquareQuote,
@@ -17,14 +16,13 @@ import { RadarChart } from "@/components/RadarChart";
 import { StudentExchanges } from "@/components/StudentExchanges";
 import { OdysseyAscii } from "@/components/ascii/OdysseyAscii";
 import { SCALE_META, SCALE_ORDER, STUDENT_PROFILES } from "@/data/quests";
-import { DEMO_ACCOUNTS, useOdyssey } from "@/lib/odyssey-store";
+import { useOdyssey } from "@/lib/odyssey-store";
 import type { StudentProfile } from "@/lib/types";
 
 function StudentProfileContent() {
-  const router = useRouter();
   const params = useParams<{ eleve: string }>();
   const slug = (params?.eleve || "maelle").toLowerCase();
-  const { currentUser, setCurrentUser } = useOdyssey();
+  const { currentUser } = useOdyssey();
   const [accessOpen, setAccessOpen] = useState(false);
 
   const profile: StudentProfile = useMemo(() => {
@@ -87,28 +85,7 @@ function StudentProfileContent() {
     return base ?? STUDENT_PROFILES.maelle;
   }, [slug, currentUser]);
 
-  const switcherStudents = useMemo(() => {
-    const builtins = Object.values(STUDENT_PROFILES).map((s) => ({
-      slug: s.slug,
-      name: s.name,
-    }));
-    if (
-      currentUser.accountType === "eleve" &&
-      currentUser.studentSlug &&
-      !STUDENT_PROFILES[currentUser.studentSlug]
-    ) {
-      return [
-        { slug: currentUser.studentSlug, name: currentUser.displayName },
-        ...builtins,
-      ];
-    }
-    return builtins;
-  }, [currentUser]);
 
-  const matchingDemoAccount = useMemo(
-    () => DEMO_ACCOUNTS.find((a) => a.studentSlug === profile.slug),
-    [profile.slug]
-  );
 
 
   return (
@@ -118,39 +95,13 @@ function StudentProfileContent() {
       <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-5 py-8">
         {/* Classic Profile Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ecf7f1]/10 pb-4">
-          <div className="flex items-center gap-2.5">
-            <label
-              htmlFor="profile-select"
-              className="font-mono text-[11px] uppercase tracking-wider text-[#8ca8a3]"
-            >
-              Profil :
-            </label>
-            <select
-              id="profile-select"
-              value={profile.slug}
-              onChange={(e) => router.push(`/profil/${e.target.value}`)}
-              className="rounded-xl border border-[#ecf7f1]/14 bg-[#031a17]/90 px-3 py-1.5 text-xs font-medium text-[#ecf7f1] outline-none transition focus:border-[#b0edc4]/55"
-            >
-              {switcherStudents.map((st) => (
-                <option key={st.slug} value={st.slug}>
-                  {st.name}
-                </option>
-              ))}
-            </select>
+          <div className="font-mono text-[11px] uppercase tracking-wider text-[#8ca8a3]">
+            {currentUser.studentSlug === profile.slug ? "Mon profil" : `Profil de ${profile.name}`}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {currentUser.studentSlug !== profile.slug && matchingDemoAccount && (
-              <button
-                type="button"
-                onClick={() => setCurrentUser(matchingDemoAccount)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#b0edc4]/45 bg-[#b0edc4]/12 px-3.5 py-1.5 text-xs font-semibold text-[#b0edc4] transition hover:bg-[#b0edc4]/22"
-              >
-                <ArrowLeftRight className="h-3.5 w-3.5" />
-                <span>Se connecter en tant que {profile.name}</span>
-              </button>
-            )}
 
+            {currentUser.studentSlug === profile.slug && (
             <button
               type="button"
               onClick={() => setAccessOpen(true)}
@@ -159,6 +110,7 @@ function StudentProfileContent() {
               <UserPen className="h-3.5 w-3.5 text-[#b0edc4]" />
               <span>Modifier mon profil</span>
             </button>
+            )}
           </div>
         </div>
 

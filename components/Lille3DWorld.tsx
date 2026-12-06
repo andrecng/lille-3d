@@ -17,6 +17,8 @@ interface Lille3DWorldProps {
   deuleTransformed: boolean;
   hideRightHud?: boolean;
   onSelectQuest: (quest: Quest) => void;
+  /** Touche P dans la ville : reprendre la mission en cours. */
+  onResumeMission?: () => void;
 }
 
 const DEULE_ID = "deule-baignable";
@@ -28,15 +30,18 @@ export function Lille3DWorld({
   deuleTransformed,
   hideRightHud = false,
   onSelectQuest,
+  onResumeMission,
 }: Lille3DWorldProps) {
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const [ready, setReady] = useState(false);
 
   const questsRef = useRef(quests);
   const onSelectRef = useRef(onSelectQuest);
+  const onResumeRef = useRef(onResumeMission);
   useEffect(() => {
     questsRef.current = quests;
     onSelectRef.current = onSelectQuest;
+    onResumeRef.current = onResumeMission;
   });
 
   const send = useCallback((msg: Record<string, unknown>) => {
@@ -65,6 +70,8 @@ export function Lille3DWorld({
         setReady(true);
         sendQuests();
         frameRef.current?.focus();
+      } else if (m.type === "odyssee:resume") {
+        onResumeRef.current?.();
       } else if (m.type === "odyssee:enter" || m.type === "odyssee:select") {
         const quest = questsRef.current.find((q) => q.id === m.id);
         if (quest) onSelectRef.current(quest);

@@ -16,7 +16,7 @@ const REVEAL_EVERY = 1.7; // seconds between two agent steps
 // it sends us its quests, we place the beacons, and we tell it when the player walks into a quest zone.
 //   app → world : odyssee:quests {quests:[{id,title,lat,lng}]}, odyssee:flyTo {id} | {lat,lng},
 //                 odyssee:highlight {id}, odyssee:consequence {id, option}, odyssee:minimap {visible}
-//   world → app : odyssee:ready, odyssee:enter {id}, odyssee:exit {id}, odyssee:select {id}
+//   world → app : odyssee:ready, odyssee:enter {id}, odyssee:exit {id}, odyssee:select {id}, odyssee:resume (key P)
 const EMBED = new URLSearchParams(location.search).get("embed") === "1";
 const post = (msg) => window.parent !== window && window.parent.postMessage(msg, location.origin);
 // One colour for the app's quests: the Odyssée mint.
@@ -198,7 +198,8 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange }) {
 
   window.addEventListener("keydown", (e) => {
     if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT") return;
-    if (e.code === "KeyP") EMBED ? beacons.position("deule-baignable") && flyToXZ(beacons.position("deule-baignable")) : flyTo("deule-baignable");
+    // In the app, P resumes the player's current mission (the app decides where: Mars in the demo).
+    if (e.code === "KeyP") EMBED ? post({ type: "odyssee:resume" }) : flyTo("deule-baignable");
     else if (e.code === "Escape" && s.phase !== "world") backToWorld();
     else if (e.code === "Enter" && s.phase === "card") launch();
     else if (s.phase === "council" && /^Digit[1-3]$/.test(e.code)) {

@@ -86,6 +86,9 @@ const WorldCanvas = dynamic(
   }
 );
 
+// La mission en cours de l'élève de démo : la touche P y ramène depuis n'importe où.
+const CURRENT_MISSION_ID = "serre-mars";
+
 function QuestMapLink({ onLocate }: { onLocate: (id: string) => boolean }) {
   const search = useSearchParams();
   const questId = search.get("quete");
@@ -158,7 +161,6 @@ export default function WorldPage() {
     }
   }, []);
 
-  // Mouse wheel zooms through the 4 scales when on 3D globe (on MapLibre, let native map zoom work naturally)
 
 
   const handleSelectQuest = useCallback((quest: Quest) => {
@@ -174,6 +176,38 @@ export default function WorldPage() {
       setSpaceFocus("overview");
     }
   }, []);
+
+  // Touche P : survoler jusqu'à la mission sur laquelle l'élève travaillait (la serre sur Mars).
+  const resumeMission = useCallback(() => {
+    const quest = quests.find((q) => q.id === CURRENT_MISSION_ID);
+    if (!quest) return;
+    setChatOpen(false);
+    setHubOpen(false);
+    setSelectedQuestId(null);
+    setScale(quest.scale);
+    setSpaceFocus(quest.planet === "mars" ? "mars" : quest.planet === "moon" ? "moon" : "overview");
+    setFocusTarget({
+      key: `mission-${quest.id}`,
+      questId: quest.id,
+      flight: true,
+      title: quest.title,
+      scale: quest.scale,
+      planet: quest.planet,
+      locationLabel: quest.locationLabel,
+      coordinates: quest.coordinates,
+      nonce: Date.now(),
+    });
+  }, [quests]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.code === "KeyP") resumeMission();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [resumeMission]);
 
   const handleSelectLocalMapQuest = useCallback((quest: Quest) => {
     setChatOpen(false);
@@ -305,6 +339,7 @@ export default function WorldPage() {
                 deuleTransformed={deuleTransformed}
                 hideRightHud={chatOpen}
                 onSelectQuest={handleSelectQuest}
+                onResumeMission={resumeMission}
               />
             </motion.div>
           ) : isPaysMap ? (
