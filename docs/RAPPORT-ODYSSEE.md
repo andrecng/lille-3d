@@ -8,7 +8,7 @@
 **État exact :**
 - Produit : branche `odyssee` de `andrecng/lille-3d`, déployée en prévisualisation Vercel (protégée) : https://lille-3d-git-odyssee-andre-s-projects-d9b343a8.vercel.app . Boucle complète testée. Ville hors ligne faite au build (72 zones).
 - **Aucun serveur UpCloud n'a été créé.** Tentative de 10 serveurs 64 cœurs refusée : **quota du compte = 32 cœurs au total**, dont ~8 déjà pris par 3 serveurs existants d'André (ne pas y toucher). Les GPU UpCloud sont verrouillés (compte d'essai). Colab : Chrome n'a pas accès au GPU T4 → rendu logiciel trop lent (~2 min/image).
-- Les 6 plans du film **ne sont pas encore rendus.**
+- **Les 6 plans 4K sont rendus** (6 déc., 2 h) sur le Mac d'André, dans le navigateur de l'app Claude (GPU, WebCodecs) : `~/Downloads/odyssee-film/odyssee-0X-…-3840x2160.mp4`. Méthode à réutiliser pour refaire un plan : ouvrir `<url>/?render=1&film=1&hud=0&quality=high&stream=3&w=3840&h=2160&fps=30&mbps=80&only=<id du plan>` (un plan par chargement : Chrome bloque les téléchargements multiples), garder la fenêtre au premier plan. ~1-3 min par plan.
 
 **Prochaine action recommandée (la plus rapide) : rendre les plans sur le Mac d'André (vrai GPU).**
 ```bash
