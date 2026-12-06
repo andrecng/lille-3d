@@ -146,12 +146,18 @@ export function Lille3DWorld({
     return () => window.removeEventListener("message", onMessage);
   }, [sendQuests, router]);
 
-  // Touche P : départ vers Mars (la page de Mars se précharge pendant la montée)
+  // Touche P : bascule Lille ↔ Mars (un 2e appui sur P ramène immédiatement à Lille)
   const handledMarsRequest = useRef(0);
   useEffect(() => {
-    if (!ready || !marsRequest || marsOpen || handledMarsRequest.current === marsRequest) return;
-    handledMarsRequest.current = marsRequest; // un appui sur P = un seul départ
-    send({ type: "odyssee:ascend" });
+    if (!ready || !marsRequest || handledMarsRequest.current === marsRequest) return;
+    handledMarsRequest.current = marsRequest;
+    if (marsOpen) {
+      setMarsOpen(false);
+      send({ type: "odyssee:landed" });
+      frameRef.current?.focus();
+    } else {
+      send({ type: "odyssee:ascend" });
+    }
   }, [ready, marsRequest, marsOpen, send]);
 
   // La liste des quêtes peut changer (quête créée par une mairie, une asso…)
@@ -207,7 +213,14 @@ export function Lille3DWorld({
       ) {
         return;
       }
-      if (e.key.toLowerCase() === "m") {
+      if (marsOpen && e.code === "Escape") {
+        e.preventDefault();
+        setMarsOpen(false);
+        send({ type: "odyssee:landed" });
+        frameRef.current?.focus();
+        return;
+      }
+      if (!marsOpen && e.key.toLowerCase() === "m") {
         e.preventDefault();
         send({ type: "odyssee:toggleMap" });
         frameRef.current?.focus();
@@ -215,7 +228,7 @@ export function Lille3DWorld({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [ready, send]);
+  }, [ready, marsOpen, send]);
 
   const progress = buildingsReady
     ? 100
