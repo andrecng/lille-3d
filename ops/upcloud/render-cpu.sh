@@ -18,7 +18,9 @@ nohup npx vite preview --host 127.0.0.1 --port 4173 --strictPort > /var/log/odys
 mkdir -p captures/film && (cd captures && nohup python3 -m http.server 8090 >/dev/null 2>&1 &)
 sleep 5
 echo "== $CORES cœurs, $WORKERS Chrome en parallèle, ${W}x${H} @ ${FPS} i/s"
-SHOTS="$(node -e "console.log(JSON.parse(require('fs').readFileSync('tools/film-shots.json')).shots.map(s=>s.id).join(' '))")"
+# SHOTS="01-aube-grandplace 03-balises-crepuscule" : ce serveur ne rend que ces plans (un serveur par plan = plus vite).
+SHOTS="${SHOTS:-}"
+[ -n "$SHOTS" ] || SHOTS="$(node -e "console.log(JSON.parse(require('fs').readFileSync('tools/film-shots.json')).shots.map(s=>s.id).join(' '))")"
 for shot in $SHOTS; do
   echo "== $shot"
   for k in $(seq 0 $((WORKERS - 1))); do
