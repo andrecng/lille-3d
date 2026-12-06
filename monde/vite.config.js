@@ -42,6 +42,7 @@ export default defineConfig({
       input: {
         main: resolve(__dirname, "index.html"),
         vote: resolve(__dirname, "vote.html"),
+        mars: resolve(__dirname, "mars.html"),
       },
     },
   },

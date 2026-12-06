@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Odyssée · Base sur Mars</title>
+  </head>
+  <body>
+    <canvas id="mars-canvas"></canvas>
+    <div id="mars-ui">
+      <div class="mars-veil" id="mars-veil"></div>
+      <div class="mars-card" id="mars-card">
+        <div class="mars-eyebrow">Mars · Cratère Jezero · Sol 214</div>
+        <h1>Base Odyssée</h1>
+        <p>Ta mission en cours : <b>concevoir la première serre habitable</b>. Le rover explore, l'antenne relaie vers la Terre, les panneaux alimentent la base.</p>
+        <div class="mars-actions">
+          <button id="mars-open" class="mars-primary">Ouvrir ma mission : la serre</button>
+          <button id="mars-back" class="mars-ghost">Retour à Lille <kbd>P</kbd></button>
+        </div>
+      </div>
+      <div id="mars-labels"></div>
+      <div class="mars-hint" id="mars-hint">Clic et glisser pour tourner autour de la base</div>
+    </div>
+    <script type="module" src="/src/mars.js"></script>
+  </body>
+</html>

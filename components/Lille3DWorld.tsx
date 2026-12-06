@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { MapFocusTarget, Quest } from "@/lib/types";
 import { useOdyssey } from "@/lib/odyssey-store";
 import { OdysseySplashScreen } from "@/components/OdysseySplashScreen";
@@ -20,6 +21,8 @@ interface Lille3DWorldProps {
   onSelectQuest: (quest: Quest) => void;
   /** Touche P dans la ville : reprendre la mission en cours. */
   onResumeMission?: () => void;
+  /** Change à chaque demande de voyage vers Mars (touche P) : la caméra quitte Lille, puis la vue de Mars s'ouvre. */
+  marsRequest?: number;
 }
 
 const DEULE_ID = "deule-baignable";
@@ -36,9 +39,12 @@ export function Lille3DWorld({
   hideRightHud = false,
   onSelectQuest,
   onResumeMission,
+  marsRequest = 0,
 }: Lille3DWorldProps) {
   const { currentUser } = useOdyssey();
+  const router = useRouter();
   const frameRef = useRef<HTMLIFrameElement | null>(null);
+  const marsRef = useRef<HTMLIFrameElement | null>(null);
   const [ready, setReady] = useState(false);
   const [buildingsReady, setBuildingsReady] = useState(false);
   const [minTimeElapsed, setMinTimeElapsed] = useState(false);
@@ -46,6 +52,9 @@ export function Lille3DWorld({
     loaded: 0,
     total: 9,
   });
+  // Mars : la page se charge pendant la montée au-dessus de Lille, puis s'affiche par-dessus la ville.
+  const [marsMounted, setMarsMounted] = useState(false);
+  const [marsOpen, setMarsOpen] = useState(false);
 
   const questsRef = useRef(quests);
   const onSelectRef = useRef(onSelectQuest);
@@ -96,9 +105,27 @@ export function Lille3DWorld({
   // Messages du monde : prêt, progression des bâtiments, entrée dans la zone d'une quête, clic sur « Quête à proximité »
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
-      if (e.origin !== window.location.origin || e.source !== frameRef.current?.contentWindow) return;
+      if (e.origin !== window.location.origin) return;
       const m = e.data as { type?: string; id?: string; loaded?: number; total?: number };
       if (!m || typeof m.type !== "string") return;
+      if (e.source === marsRef.current?.contentWindow) {
+        if (m.type === "odyssee:back") {
+          setMarsOpen(false);
+          frameRef.current?.contentWindow?.postMessage({ type: "odyssee:landed" }, window.location.origin);
+          frameRef.current?.focus();
+        } else if (m.type === "odyssee:open" && m.id) {
+          router.push(`/quete/${encodeURIComponent(m.id)}`);
+        }
+        return;
+      }
+      if (e.source !== frameRef.current?.contentWindow) return;
+      if (m.type === "odyssee:mars") {
+        setMarsMounted(true);
+        setMarsOpen(true);
+        marsRef.current?.contentWindow?.postMessage({ type: "odyssee:descend" }, window.location.origin);
+        marsRef.current?.focus();
+        return;
+      }
       if (m.type === "odyssee:ready") {
         setReady(true);
         sendQuests();
@@ -117,7 +144,15 @@ export function Lille3DWorld({
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [sendQuests]);
+  }, [sendQuests, router]);
+
+  // Touche P : départ vers Mars (la page de Mars se précharge pendant la montée)
+  const handledMarsRequest = useRef(0);
+  useEffect(() => {
+    if (!ready || !marsRequest || marsOpen || handledMarsRequest.current === marsRequest) return;
+    handledMarsRequest.current = marsRequest; // un appui sur P = un seul départ
+    send({ type: "odyssee:ascend" });
+  }, [ready, marsRequest, marsOpen, send]);
 
   // La liste des quêtes peut changer (quête créée par une mairie, une asso…)
   useEffect(() => {
@@ -203,6 +238,17 @@ export function Lille3DWorld({
         className="absolute inset-0 h-full w-full border-0"
         allow="fullscreen; xr-spatial-tracking"
       />
+      {(marsMounted || marsRequest > 0) && (
+        <iframe
+          ref={marsRef}
+          src="/monde/mars.html?embed=1"
+          title="La base Odyssée sur Mars"
+          className={`absolute inset-0 z-[5] h-full w-full border-0 transition-opacity duration-700 ${
+            marsOpen ? "opacity-100" : "pointer-events-none opacity-0"
+          }`}
+          onLoad={() => marsOpen && marsRef.current?.focus()}
+        />
+      )}
       <OdysseySplashScreen
         visible={splashVisible}
         statusText={statusText}

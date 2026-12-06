@@ -9,6 +9,7 @@ import { createFlight } from "./flight.js";
 import { listenVotes, resetVotes } from "./votes.js";
 import { createHud } from "./hud.js";
 import { latLonToXZ } from "../coords.js";
+import * as THREE from "three/webgpu";
 
 const REVEAL_EVERY = 1.7; // seconds between two agent steps
 
@@ -27,6 +28,65 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange, onTog
   let beacons = createBeacons({ scene, data: EMBED ? { types: DATA.types, quests: [] } : DATA });
   let highlightId = null;
   let nearbyId = null;
+
+  // --- Cap sur Mars : la caméra quitte Lille par le haut, traverse le ciel, et l'appli prend le relais
+  //     sur la vue de Mars (mars.html). Durée et courbe fixes pour un départ toujours identique.
+  const ASCENT = 4.6;
+  let ascent = null;
+  const space = document.createElement("div");
+  space.id = "ody-space";
+  space.innerHTML = `<canvas></canvas><div class="ody-space-text"><span>Mission en cours</span>Cap sur Mars…</div>`;
+  document.body.appendChild(space);
+  {
+    const c = space.querySelector("canvas");
+    c.width = 1600;
+    c.height = 1000;
+    const g = c.getContext("2d");
+    for (let i = 0; i < 900; i++) {
+      const r = Math.random() < 0.94 ? Math.random() * 1.1 + 0.3 : Math.random() * 1.8 + 1;
+      g.fillStyle = `rgba(255,255,255,${0.35 + Math.random() * 0.65})`;
+      g.beginPath();
+      g.arc(Math.random() * c.width, Math.random() * c.height, r, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  function startAscent(camera) {
+    if (ascent || flight.active) return;
+    backToWorld();
+    const dir = new THREE.Vector3();
+    camera.getWorldDirection(dir);
+    ascent = { t: 0, p0: camera.position.clone(), dir, sent: false };
+    onFlightChange?.(true);
+  }
+  function updateAscent(dt, camera) {
+    ascent.t += dt;
+    const u = Math.min(1, ascent.t / ASCENT);
+    const rise = Math.pow(u, 2.3);
+    camera.position.set(ascent.p0.x + ascent.dir.x * 60 * u, ascent.p0.y + 2200 * rise, ascent.p0.z + ascent.dir.z * 60 * u);
+    // le regard bascule doucement vers le ciel
+    const pitch = THREE.MathUtils.lerp(0.05, 1.25, THREE.MathUtils.smoothstep(u, 0.15, 0.95));
+    const flat = Math.hypot(ascent.dir.x, ascent.dir.z) || 1;
+    camera.lookAt(
+      camera.position.x + (ascent.dir.x / flat) * Math.cos(pitch) * 100,
+      camera.position.y + Math.sin(pitch) * 100,
+      camera.position.z + (ascent.dir.z / flat) * Math.cos(pitch) * 100
+    );
+    space.style.opacity = String(THREE.MathUtils.smoothstep(u, 0.45, 0.92));
+    space.classList.toggle("text", u > 0.55);
+    if (u >= 1 && !ascent.sent) {
+      ascent.sent = true;
+      post({ type: "odyssee:mars" });
+    }
+  }
+  function endAscent() {
+    if (!ascent) return;
+    ascent = null;
+    space.style.opacity = "0";
+    space.classList.remove("text");
+    onFlightChange?.(false);
+    teleportToXZ(player.x, player.z);
+  }
+  let lastCamera = null;
   const world = createQuestWorld({ scene });
   const flight = createFlight();
   const done = new Set(); // quests finished this session (the profile grows with them)
@@ -194,6 +254,8 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange, onTog
       const m = e.data;
       if (m.type === "odyssee:quests" && Array.isArray(m.quests)) setQuests(m.quests);
       else if (m.type === "odyssee:highlight") highlightId = m.id || null;
+      else if (m.type === "odyssee:ascend" && lastCamera) startAscent(lastCamera);
+      else if (m.type === "odyssee:landed") endAscent();
       else if (m.type === "odyssee:minimap") document.body.classList.toggle("embed-right-hidden", !m.visible);
       else if (m.type === "odyssee:toggleMap") onToggleMap?.();
       else if (m.type === "odyssee:player" && typeof m.slug === "string") onPlayerPreset?.(m.slug);
@@ -230,7 +292,7 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange, onTog
   return {
     data: DATA,
     get flying() {
-      return flight.active;
+      return flight.active || !!ascent;
     },
     flyTo,
     /** Quest points for the mini-map: [{ x, z, quest }]. */
@@ -254,6 +316,11 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange, onTog
     },
     /** Call every frame. Returns the ground point of the flight when the flight drives the camera. */
     update(dt, camera) {
+      lastCamera = camera;
+      if (ascent) {
+        updateAscent(dt, camera);
+        return { x: player.x, z: player.z };
+      }
       const ground = flight.update(dt, camera);
       if (ground && !arrived) {
         player.x = ground.x;

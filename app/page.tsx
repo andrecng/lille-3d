@@ -86,9 +86,6 @@ const WorldCanvas = dynamic(
   }
 );
 
-// La mission en cours de l'élève de démo : la touche P y ramène depuis n'importe où.
-const CURRENT_MISSION_ID = "serre-mars";
-
 function QuestMapLink({ onLocate }: { onLocate: (id: string) => boolean }) {
   const search = useSearchParams();
   const questId = search.get("quete");
@@ -177,27 +174,17 @@ export default function WorldPage() {
     }
   }, []);
 
-  // Touche P : survoler jusqu'à la mission sur laquelle l'élève travaillait (la serre sur Mars).
+  // Touche P : survoler jusqu'à la mission sur laquelle l'élève travaillait — la serre sur Mars.
+  // Depuis Lille, la caméra s'élève au-dessus de la ville, traverse le ciel, et l'on se pose sur la base martienne.
+  const [marsRequest, setMarsRequest] = useState(0);
   const resumeMission = useCallback(() => {
-    const quest = quests.find((q) => q.id === CURRENT_MISSION_ID);
-    if (!quest) return;
     setChatOpen(false);
     setHubOpen(false);
     setSelectedQuestId(null);
-    setScale(quest.scale);
-    setSpaceFocus(quest.planet === "mars" ? "mars" : quest.planet === "moon" ? "moon" : "overview");
-    setFocusTarget({
-      key: `mission-${quest.id}`,
-      questId: quest.id,
-      flight: true,
-      title: quest.title,
-      scale: quest.scale,
-      planet: quest.planet,
-      locationLabel: quest.locationLabel,
-      coordinates: quest.coordinates,
-      nonce: Date.now(),
-    });
-  }, [quests]);
+    setFocusTarget(null);
+    setScale("QUARTIER");
+    setMarsRequest(Date.now());
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -348,6 +335,7 @@ export default function WorldPage() {
                 hideRightHud={chatOpen}
                 onSelectQuest={handleSelectQuest}
                 onResumeMission={resumeMission}
+                marsRequest={marsRequest}
               />
             </motion.div>
           ) : isPaysMap ? (

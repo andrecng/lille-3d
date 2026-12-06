@@ -172,3 +172,15 @@ body.embed .embed-help kbd {
   font: 600 10px ui-monospace, SFMono-Regular, Menlo, monospace; color: #ecf7f1;
 }
 @media (max-height: 560px) { body.embed .embed-help { display: none; } }
+
+/* Cap sur Mars : le ciel devient l'espace pendant la montée */
+#ody-space { position: fixed; inset: 0; z-index: 50; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 30%, #1b1530 0%, #05060d 75%); }
+#ody-space canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ody-space-text { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); text-align: center; color: #ecf7f1; font: 600 34px "Inter", system-ui, sans-serif; letter-spacing: -0.02em; opacity: 0; transition: opacity 0.8s ease; }
+.ody-space-text span { display: block; margin-bottom: 8px; font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.25em; text-transform: uppercase; color: #f5c96b; }
+#ody-space.text .ody-space-text { opacity: 1; }
+/* Pendant un vol, la ville parle seule : on retire mini-carte, commandes et boussole */
+body.embed.flying .hud-top-right,
+body.embed.flying .embed-help,
+body.embed.flying .ody-compass,
+body.embed.flying .ody-hint { opacity: 0; transition: opacity 0.4s ease; }
