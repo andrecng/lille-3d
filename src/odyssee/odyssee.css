@@ -163,3 +163,28 @@ body.no-hud #ody { display: none !important; }
 #ody .ody-post-actions button[aria-pressed="true"] { background: rgba(232,196,120,.19); border-color: var(--gold); }
 #ody .ody-post-location { margin-top: 9px; color: var(--gold); padding: 5px 8px; }
 @media (max-width: 1199px) { #ody .ody-feed-toggle { top: auto; bottom: 14px; right: 10px; padding: 9px 13px; } }
+
+.ody-student-profile { width: min(1070px, 100%); max-width: none; max-height: 100%; overflow-y: auto; scrollbar-color: #786c55 transparent; padding: 21px 24px; }
+.ody-profile-header, .ody-profile-identity, .ody-profile-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ody-profile-header { justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+.ody-profile-identity { gap: 13px; }
+.ody-profile-identity .ody-avatar { width: 52px; font-size: 25px; }
+#ody .ody-profile-identity h1 { margin: 0 0 2px; }
+#ody .ody-profile-tabs button { padding: 6px 11px; }
+#ody .ody-profile-tabs button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+.ody-profile-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 32%); gap: 18px; margin-top: 12px; }
+.ody-profile-grid h3 { font-size: 21px; }
+.ody-exchanges h2 { color: var(--gold); font-size: 29px !important; }
+.ody-exchanges p, .ody-profile-aside p { color: var(--muted); line-height: 1.35; margin: 6px 0; }
+.ody-best-arguments, .ody-profile-changes, .ody-profile-partners { margin: 0 0 14px; padding: 0; list-style: none; display: grid; gap: 6px; }
+.ody-best-arguments li, .ody-profile-changes li, .ody-profile-partners li { background: rgba(255,255,255,.048); border: 1px solid rgba(255,255,255,.1); border-radius: 10px; padding: 7px 9px; }
+.ody-best-arguments li { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.ody-best-arguments span { white-space: nowrap; color: var(--gold); }
+.ody-profile-grid blockquote { margin: 0; line-height: 1.35; overflow-wrap: anywhere; }
+.ody-profile-changes span { color: var(--gold); display: block; margin-bottom: 3px; }
+.ody-profile-partners li { display: grid; grid-template-columns: 31px 1fr auto; align-items: center; gap: 8px; }
+.ody-profile-partners li > span:last-child { color: var(--muted); }
+.ody-profile-aside .ody-constellation { width: min(224px, 80%); }
+.ody-student-profile .ody-actions { margin-top: 12px; }
+.ody-sponsor, .ody-team { font-size: 18px; }
+@media (max-width: 700px) { .ody-student-profile { padding: 14px; } .ody-profile-grid { grid-template-columns: 1fr; } }

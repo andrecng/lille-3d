@@ -1,6 +1,6 @@
 // Everything Odyssée draws on screen. Placeholder look (to be redone from the mockups); the structure is
 // the simplified one: one screen asks one thing, the 4-step bar is always visible during a quest.
-import { REACTIONS, summarizeDiscussion } from "./discussion.js";
+import { REACTIONS, studentExchanges, summarizeDiscussion } from "./discussion.js";
 import "./odyssee.css";
 
 const STEPS = ["Comprendre", "Décider", "Construire", "Conséquence"];
@@ -163,6 +163,11 @@ export function createHud({ data, actions }) {
     else if (act === "reply") setReply(b.dataset.id);
     else if (act === "cancelReply") setReply(null);
     else if (act === "goTo") actions.goTo(b.dataset.id);
+    else if (act === "showStudent") {
+      const id = b.dataset.id;
+      actions.showStudent(id);
+      panel.querySelector(`[data-act=showStudent][data-id="${CSS.escape(id)}"]`).focus({ preventScroll: true });
+    }
     else actions[act]?.();
   });
 
@@ -339,16 +344,46 @@ export function createHud({ data, actions }) {
       const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
       return [120 + Math.cos(a) * 90 * v, 120 + Math.sin(a) * 90 * v, 120 + Math.cos(a) * 104, 120 + Math.sin(a) * 104];
     });
+    const person = student(s.studentId);
+    const role = roleFor(person);
+    const exchanges = studentExchanges(s.archives.values(), person.id);
     return `
-      <div class="ody-card ody-wide">
-        <p class="ody-kicker">Pas de note</p>
-        <h1>Ce que tu as appris</h1>
-        <svg viewBox="0 0 240 240" class="ody-constellation">
-          <polygon points="${pts.map((p) => `${p[0]},${p[1]}`).join(" ")}"/>
-          ${pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="5"/><text x="${p[2]}" y="${p[3]}">${SKILLS[i]}</text>`).join("")}
-        </svg>
+      <section class="ody-card ody-student-profile" aria-labelledby="ody-student-name">
+        <header class="ody-profile-header" style="--role:${role.color}">
+          <div class="ody-profile-identity">
+            <span class="ody-avatar" aria-hidden="true">${esc(person.name[0])}</span>
+            <div><h1 id="ody-student-name">${esc(person.name)}</h1><span class="ody-role">${esc(role.name)}</span></div>
+          </div>
+          <div class="ody-profile-tabs" aria-label="Profils de l’équipe">
+            ${data.students.map((other) => `<button type="button" data-act="showStudent" data-id="${esc(other.id)}" aria-pressed="${other.id === person.id}">${esc(other.name)}</button>`).join("")}
+          </div>
+        </header>
+        <div class="ody-profile-grid">
+          <section aria-labelledby="ody-exchanges-title" class="ody-exchanges">
+            <h2 id="ody-exchanges-title">Ses échanges</h2>
+            <h3>Ses arguments les plus appréciés</h3>
+            ${exchanges.best.length ? `<ol class="ody-best-arguments">${exchanges.best.map((message) => `
+              <li><blockquote>« ${esc(message.text)} »</blockquote><span aria-label="${message.reactions.idea.length} réactions Bon argument">💡 ${message.reactions.idea.length}</span></li>`).join("")}</ol>` : `<p>Aucun argument n’a encore reçu de 💡.</p>`}
+            <h3>Quand ${esc(person.name)} a changé d’avis</h3>
+            ${exchanges.changes.length ? `<ul class="ody-profile-changes">${exchanges.changes.map(({ argument, answer }) => `
+              <li><span>🔄 Après un argument de ${esc(student(argument.student).name)}</span>
+              <blockquote>« ${esc(answer?.text ?? argument.text)} »</blockquote></li>`).join("")}</ul>` : `<p>Aucun changement d’avis exprimé dans ce Conseil.</p>`}
+          </section>
+          <section class="ody-profile-aside" aria-label="Relations et compétences">
+            <h3>Avec qui ${esc(person.name)} a le plus échangé</h3>
+            ${exchanges.partners.length ? `<ul class="ody-profile-partners">${exchanges.partners.map(([id, count]) => {
+              const partner = student(id);
+              return `<li style="--role:${roleFor(partner).color}"><span class="ody-avatar" aria-hidden="true">${esc(partner.name[0])}</span><b>${esc(partner.name)}</b><span>${count} échange${count > 1 ? "s" : ""}</span></li>`;
+            }).join("")}</ul>` : `<p>Aucune réponse échangée pour l’instant.</p>`}
+            <h3>Ce que la quête fait travailler</h3>
+            <svg viewBox="0 0 240 240" class="ody-constellation" role="img" aria-label="Compétences travaillées dans les quêtes de l’équipe">
+              <polygon points="${pts.map((p) => `${p[0]},${p[1]}`).join(" ")}"/>
+              ${pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="5"/><text x="${p[2]}" y="${p[3]}">${SKILLS[i]}</text>`).join("")}
+            </svg>
+          </section>
+        </div>
         <div class="ody-actions"><button class="ody-primary" data-act="close">Retour à Lille</button></div>
-      </div>`;
+      </section>`;
   }
 
   return {

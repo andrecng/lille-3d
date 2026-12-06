@@ -30,6 +30,8 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange }) {
     freshPost: false,
     posts: FEED,
     postReactions: new Map(),
+    archives: new Map(),
+    studentId: DATA.students[0].id,
   };
 
   const hud = createHud({
@@ -43,6 +45,12 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange }) {
       addMessage: (message) => addMessage(message),
       react: (messageId, reaction, studentId) => react(messageId, reaction, studentId),
       profile: () => setPhase("profile"),
+      showStudent: (id) => {
+        if (DATA.students.some((student) => student.id === id)) {
+          s.studentId = id;
+          hud.render(s, { done });
+        }
+      },
       toggleFeed: (open) => toggleFeed(open),
       reactToPost: (id, reaction) => reactToPost(id, reaction),
     },
@@ -125,6 +133,7 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange }) {
     world.showAgents(true);
     s.revealed = s.plan.steps.length; // the agents finish the work once humans have decided
     world.setWorking(null);
+    s.archives.set(s.quest.id, s.discussion.messages);
     publishConsequence();
     done.add(s.quest.id);
     setPhase("consequence");
