@@ -47,3 +47,27 @@ export function summarizeDiscussion(scenario, messages) {
     ],
   };
 }
+
+export function studentExchanges(discussions, studentId) {
+  const argumentsReceived = [];
+  const changes = [];
+  const partners = new Map();
+  for (const messages of discussions) {
+    const byId = new Map(messages.map((message) => [message.id, message]));
+    const replies = new Map(messages.filter((message) => message.student === studentId && message.replyTo)
+      .map((message) => [message.replyTo, message]));
+    for (const message of messages) {
+      if (message.student === studentId && message.reactions.idea?.length) argumentsReceived.push(message);
+      if (message.reactions.changed?.includes(studentId)) changes.push({ argument: message, answer: replies.get(message.id) });
+      const parent = byId.get(message.replyTo);
+      if (!parent || parent.student === message.student) continue;
+      const partner = message.student === studentId ? parent.student : parent.student === studentId ? message.student : null;
+      if (partner) partners.set(partner, (partners.get(partner) ?? 0) + 1);
+    }
+  }
+  return {
+    best: argumentsReceived.sort((a, b) => b.reactions.idea.length - a.reactions.idea.length).slice(0, 3),
+    changes,
+    partners: [...partners].sort((a, b) => b[1] - a[1]),
+  };
+}
