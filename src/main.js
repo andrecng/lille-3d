@@ -23,6 +23,7 @@ import { resolveBuildingCollisions, resolveCameraWallCollision } from "./collisi
 import { drawMapCanvas, findNearestStreetName } from "./minimap.js";
 import { TrafficManager } from "./traffic.js";
 import { SHOTS, shotCamera } from "./shots.js";
+import { createChunkClient } from "./chunkClient.js";
 
 // Capture mode: ?shot=<name> pins the camera, ?hud=0 hides the interface
 const urlParams = new URLSearchParams(location.search);
@@ -128,6 +129,9 @@ let activeFetches = 0;
 let currentChunkKey = "";
 
 const streamStatusEl = document.getElementById("stream-status");
+// Chunks are built in a Web Worker (see chunkClient.js): streaming never blocks a frame.
+const chunkClient = createChunkClient({ materials, claimedBuildingIds, budgetMs: quality.buildBudgetMs });
+console.log(`[stream] chunks built ${chunkClient.usesWorker ? "in a worker" : "on the main thread"}`);
 
 function updateStreamStatus() {
   const loaded = loadedChunks.size;
@@ -150,9 +154,9 @@ function requestChunk(cx, cz) {
   activeFetches++;
   updateStreamStatus();
 
-  fetchChunkOsm(cx, cz)
-    .then(async (osmData) => {
-      const built = await buildChunkMesh(osmData, materials, claimedBuildingIds, quality.buildBudgetMs);
+  chunkClient
+    .build(cx, cz)
+    .then((built) => {
       scene.add(built.group);
       loadedChunks.set(key, { cx, cz, ...built });
       failedChunks.delete(key);
@@ -187,6 +191,7 @@ function pumpChunkStreaming(force = false) {
       scene.remove(chunk.group);
       disposeChunkGroup(chunk.group);
       for (const id of chunk.claimedIds || []) claimedBuildingIds.delete(id);
+      chunkClient.release(chunk.claimedIds);
       loadedChunks.delete(k);
     }
   }
@@ -490,6 +495,7 @@ let lastFrameAt = performance.now();
 let fpsFrames = 0;
 let fpsAccum = 0;
 let streetTimer = 0;
+let minimapTimer = 0;
 const desiredCamPos = new THREE.Vector3();
 const desiredLookAt = new THREE.Vector3();
 
@@ -703,7 +709,10 @@ function tick(now) {
     if (nearest) streetLabelEl.textContent = nearest;
   }
 
-  // Coords HUD & Minimap
+  // Coords HUD & Minimap — 10 times a second is plenty: it walks every building of every loaded chunk.
+  minimapTimer -= dt;
+  if (minimapTimer <= 0) {
+  minimapTimer = 0.1;
   const ll = xzToLatLon(player.x, player.z);
   coordsPillEl.textContent = `${ll.lat.toFixed(4)}, ${ll.lon.toFixed(4)}`;
   drawMapCanvas(
@@ -717,6 +726,7 @@ function tick(now) {
     loadedChunks,
     { scale: 0.6, showAllLabels: false }
   );
+  }
 
   if (mapModalOpen) {
     drawMapCanvas(
