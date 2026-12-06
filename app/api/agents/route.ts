@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
 
     // Return deterministic pre-written demo response when in DEMO MODE or no API key
     if (!provider) {
-      const demoData = getDemoAgentResponse(questId);
+      const demoData = getDemoAgentResponse(questId, quest?.title ?? contexte);
       return NextResponse.json({
         mode: "demo",
         cached: false,
@@ -111,7 +111,7 @@ Génère le plan en 5 étapes et le dilemme du Conseil en JSON strict.`;
 
     if (!validated.success) {
       // Safe fallback to demo data if LLM output deviates from schema
-      const fallback = getDemoAgentResponse(questId);
+      const fallback = getDemoAgentResponse(questId, quest?.title ?? contexte);
       return NextResponse.json({
         mode: "fallback_demo",
         cached: false,

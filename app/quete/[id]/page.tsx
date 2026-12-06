@@ -272,7 +272,7 @@ function QuestWorkspaceContent() {
       if (!res.ok || !json.data) throw new Error("Plan indisponible");
       start(json.data, json.mode ?? "demo");
     } catch {
-      start(getDemoAgentResponse(quest.id), "fallback_demo");
+      start(getDemoAgentResponse(quest.id, quest.title), "fallback_demo");
     } finally {
       setLoadingPlan(false);
     }

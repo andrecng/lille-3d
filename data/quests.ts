@@ -588,8 +588,11 @@ export const DEMO_AGENT_RESPONSES: Record<string, AgentsResponse> = {
   },
 };
 
-export function getDemoAgentResponse(questId: string): AgentsResponse {
-  if (questId === "diagngrow-grandplace-patrimoine-immateriel") {
+export function getDemoAgentResponse(questId: string, customTitle?: string): AgentsResponse {
+  if (
+    questId === "diagngrow-grandplace-patrimoine-immateriel" ||
+    /diag.?n.?grow|immat[ée]riel/i.test(`${questId} ${customTitle ?? ""}`)
+  ) {
     return {
       steps: [
         {
@@ -686,14 +689,15 @@ export function getDemoAgentResponse(questId: string): AgentsResponse {
   if (DEMO_AGENT_RESPONSES[questId]) {
     return DEMO_AGENT_RESPONSES[questId];
   }
-  const quest = QUESTS.find((q) => q.id === questId) ?? QUESTS[0];
+  const quest = QUESTS.find((q) => q.id === questId);
+  const resolvedTitle = customTitle || quest?.title || QUESTS[0].title;
   return {
     steps: [
       {
         id: "s1",
         agent: "Chercheur",
         title: "État des lieux et mesures terrain",
-        summary: `Soren synthétise les données locales pour « ${quest.title} » et cartographie les ressources mobilisables sur 10 ans.`,
+        summary: `Soren synthétise les données locales pour « ${resolvedTitle} » et cartographie les ressources mobilisables sur 10 ans.`,
         decision_required: false,
       },
       {
@@ -730,7 +734,7 @@ export function getDemoAgentResponse(questId: string): AgentsResponse {
       },
     ],
     decision: {
-      question: `Quelle priorité fixer pour « ${quest.title} » ?`,
+      question: `Quelle priorité fixer pour « ${resolvedTitle} » ?`,
       options: [
         {
           id: "A",

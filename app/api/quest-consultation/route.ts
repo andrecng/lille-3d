@@ -52,7 +52,52 @@ const APPROACHES: Record<QuestAgentId, { analysis: string; check: string }> = {
   },
 };
 
-function demoAnswer(agentId: QuestAgentId, previousDecisions: ConsultationRequest["previousDecisions"], questId: string) {
+function demoAnswer(
+  agentId: QuestAgentId,
+  previousDecisions: ConsultationRequest["previousDecisions"],
+  questId: string,
+  title: string,
+  context: string,
+  question: string
+) {
+  const q = question.toLowerCase();
+  const full = `${questId} ${title} ${context}`.toLowerCase();
+  const isDiagNGrow = /diag.?n.?grow|immat[ée]riel|capital social|brevet|lev[ée]e de fonds/.test(full);
+  const isCargo = /v[ée]lo-?cargo|cantine|livraison|diesel/.test(full);
+
+  if (/budget|co[ûu]t|prix|cher|finan|optimi|[ée]conomi|euro|rentab|combien/.test(q)) {
+    if (isDiagNGrow) {
+      return {
+        analysis:
+          "Budget estimé de l’opération (audit PI + scoring OCDE sur Diag n’Grow + rapport opposable) : 12 000 € à 18 000 €.\n\n3 leviers pour optimiser les coûts jusqu’à -55 % :\n1. Pré-collecter l’inventaire logiciel, code, contrats et preuves R&D en interne avant l’audit (-4 500 €).\n2. Mobiliser le Diag PI Bpifrance (prise en charge de 50 % à 80 % du diagnostic).\n3. Incorporer le logiciel en apport en nature au capital social + activer le régime IP Box (fiscalité à 10 %) pour renforcer les fonds propres sans sortir de cash.",
+        check:
+          "Vérifier l’éligibilité au Diag PI Bpifrance et l’ensemble des cessions de droits (salariés / prestataires) avant le dépôt.",
+      };
+    }
+    if (isCargo) {
+      return {
+        analysis:
+          "Budget estimé pour un pilote sur 6 écoles du centre : 38 000 € à 52 000 € la 1re année (3 vélos-cargos réfrigérés + 1 micro-hub), contre ~68 000 €/an en camions diesel.\n\n3 leviers pour optimiser les coûts :\n1. Mutualiser les vélos-cargos l’après-midi avec les commerçants locaux (-30 % de charges fixes).\n2. Activer les primes CEE / ADEME vélo-cargo (jusqu’à 2 000 € par véhicule).\n3. Concentrer les tournées dans un rayon d’1,5 km autour de la cuisine centrale.",
+        check:
+          "Comparer avec la facture annuelle réelle du prestataire diesel actuel et confirmer un local municipal disponible pour le micro-hub.",
+      };
+    }
+    return {
+      analysis: `Pour « ${title} », le plus efficace est un pilote ciblé sur 1 site (8 000 € à 15 000 €) avant passage à l’échelle.\n\n3 leviers d’optimisation des coûts :\n1. Mutualiser le matériel et les locaux existants avec la collectivité ou les partenaires (-30 %).\n2. Activer les cofinancements publics (Bpifrance, ADEME, MEL) dès la phase test.\n3. Phaser le budget en 2 tranches déclenchées uniquement après validation des premiers résultats terrain.`,
+      check:
+        "Identifier le premier poste de dépense et confirmer quel partenaire cofinance la phase pilote.",
+    };
+  }
+
+  if (/risque|faille|juridique|l[ée]gal|probl[èe]me|blocage|frein/.test(q)) {
+    return {
+      analysis: isDiagNGrow
+        ? "Les 3 risques majeurs à verrouiller pour Diag n’Grow : 1) Chaîne de droits incomplète (code écrit par un freelance sans cession explicite) ; 2) Sur-évaluation non justifiée devant les investisseurs ; 3) Confusion entre valeur comptable (coûts) et valeur stratégique (surprofits). Le scoring OCDE multi-méthodes permet justement de sécuriser chaque point."
+        : `Pour « ${title} », les 3 risques à vérifier en priorité : l’autorisation du gestionnaire concerné, l’adhésion des usagers directement impactés, et la soutenabilité financière au-delà de la 1re année. Un test réversible de 4 semaines réduit fortement le risque.`,
+      check: "Quel est le point bloquant n°1 capable d’arrêter le projet si on ne le traite pas dès cette semaine ?",
+    };
+  }
+
   const approach = APPROACHES[agentId];
   const previous = previousDecisions[0];
   if (agentId === "memoire" && previous) {
@@ -67,7 +112,10 @@ function demoAnswer(agentId: QuestAgentId, previousDecisions: ConsultationReques
       check: "Dispose-t-on de séries comparables, ou faut-il d’abord organiser des relevés supplémentaires ?",
     };
   }
-  return approach;
+  return {
+    ...approach,
+    analysis: `Sur « ${title} » : ${approach.analysis}`,
+  };
 }
 
 export async function POST(request: Request) {
@@ -99,5 +147,9 @@ export async function POST(request: Request) {
       // A prepared example keeps the consultation usable during the demo.
     }
   }
-  return Response.json({ ...demoAnswer(agentId, previousDecisions, questId), agentId, mode: "demo" });
+  return Response.json({
+    ...demoAnswer(agentId, previousDecisions, questId, quest?.title ?? title, quest?.context ?? context, question),
+    agentId,
+    mode: "demo",
+  });
 }
