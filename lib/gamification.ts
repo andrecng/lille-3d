@@ -378,6 +378,7 @@ const hashStr = (str: string) => {
 
 // Quêtes phares : niveau requis fixé à la main pour que le réseau d'amis ait un vrai rôle.
 const REQUIRED_LEVEL_OVERRIDE: Record<string, number> = {
+  "diagngrow-grandplace-patrimoine-immateriel": 1,
   "deule-baignable": 1,
   "lille-theatre-parcours-sans-marche": 1,
   "lille-rihour-eau-gratuite": 1,

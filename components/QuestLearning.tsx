@@ -3,6 +3,10 @@ import { Compass } from "lucide-react";
 type Learning = { skills: string[]; activity: string };
 
 const learningByQuestId: Record<string, Learning> = {
+  "diagngrow-grandplace-patrimoine-immateriel": {
+    skills: ["Auditer l'immatériel", "Valoriser un savoir-faire", "Défendre le commerce local"],
+    activity: "Mesurer la valeur cachée (savoir-faire, réputation, fidélité) de 5 commerces historiques de la Grand'Place avec Diag n'Grow pour préparer leur transmission.",
+  },
   "diagngrow-competences-invisibles": {
     skills: ["Se connaître", "Valoriser ses compétences", "S'orienter"],
     activity: "Faire l'inventaire de ce que la classe sait faire hors des notes, puis s'en servir pour choisir stages et orientation.",

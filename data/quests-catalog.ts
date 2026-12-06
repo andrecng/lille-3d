@@ -2259,19 +2259,19 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     context: "Économiser 4 millions de m³ d'eau potable chaque été. Arbitrer l'usage prioritaire entre cultures alimentaires, zones humides et golfs touristiques.",
   },
 
-  // 8) EDF Hydro & Solaire (3 quêtes)
+  // 8) Diag n'Grow (Grand'Place) & EDF Hydro & Solaire
   {
-    id: "ent-edf-grandplace-autoconsommation",
-    title: "Créer une boucle solaire partagée entre écoles et commerces de Lille-Centre",
+    id: "diagngrow-grandplace-patrimoine-immateriel",
+    title: "Évaluer et protéger le savoir-faire immatériel des commerces historiques de la Grand'Place",
     scale: "QUARTIER",
-    locationLabel: "Lille · Grand'Place & Rihour",
+    locationLabel: "Lille · Grand'Place & Vieille Bourse",
     lat: 50.6363,
     lng: 3.0638,
-    sponsorName: "EDF Hydro & Solaire",
+    sponsorName: "Diag n'Grow",
     sponsorType: "entreprise",
-    teamName: "Équipe Soleil-Beffroi",
+    teamName: "Équipe Capital-Vivant",
     progress: 55,
-    context: "Partager le surplus photovoltaïque des toits scolaires le week-end avec les boulangeries, librairies et logements sociaux dans un rayon d'1 km.",
+    context: "Libraires de la Vieille Bourse, pâtissiers centenaires et artisans de la Grand'Place détiennent un patrimoine immatériel immense — réputation, recettes, clientèle fidèle, savoir-faire rare — qui n'apparaît jamais dans leurs bilans comptables. Avec la méthode Diag n'Grow, les explorateurs auditent 5 commerces emblématiques pour mesurer leur valeur réelle, sécuriser leur transmission et éviter leur rachat par des chaînes standardisées.",
   },
   {
     id: "ent-edf-dunkerque-stockage-sable",
