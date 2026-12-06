@@ -29,11 +29,15 @@ function devApi() {
 }
 
 // three.js WebGPU and the renderer's init use top-level await.
+// MONDE_BASE / MONDE_OUT: build the world to be served under the Odyssée app (/monde/).
 export default defineConfig({
+  base: process.env.MONDE_BASE || "/",
   plugins: [devApi()],
   worker: { format: "es" },
   build: {
     target: "esnext",
+    outDir: process.env.MONDE_OUT || "dist",
+    emptyOutDir: true,
     rollupOptions: {
       input: {
         main: resolve(__dirname, "index.html"),

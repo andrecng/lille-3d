@@ -8,11 +8,25 @@ import { createQuestWorld } from "./world.js";
 import { createFlight } from "./flight.js";
 import { listenVotes, resetVotes } from "./votes.js";
 import { createHud } from "./hud.js";
+import { latLonToXZ } from "../coords.js";
 
 const REVEAL_EVERY = 1.7; // seconds between two agent steps
 
+// ?embed=1: the world lives inside the Odyssée app (an iframe). The app owns the quests and every screen:
+// it sends us its quests, we place the beacons, and we tell it when the player walks into a quest zone.
+//   app → world : odyssee:quests {quests:[{id,title,lat,lng}]}, odyssee:flyTo {id} | {lat,lng},
+//                 odyssee:highlight {id}, odyssee:consequence {id, option}, odyssee:minimap {visible}
+//   world → app : odyssee:ready, odyssee:enter {id}, odyssee:exit {id}, odyssee:select {id}
+const EMBED = new URLSearchParams(location.search).get("embed") === "1";
+const post = (msg) => window.parent !== window && window.parent.postMessage(msg, location.origin);
+// One colour for the app's quests: the Odyssée mint.
+DATA.types.odyssee = { label: "Quête", color: "#b0edc4" };
+
 export function initOdyssee({ scene, player, teleportToXZ, onFlightChange }) {
-  const beacons = createBeacons({ scene, data: DATA });
+  // In the app, the beacons wait for the app's quest list; on its own, the world shows its own quests.
+  let beacons = createBeacons({ scene, data: EMBED ? { types: DATA.types, quests: [] } : DATA });
+  let highlightId = null;
+  let nearbyId = null;
   const world = createQuestWorld({ scene });
   const flight = createFlight();
   const done = new Set(); // quests finished this session (the profile grows with them)
@@ -135,9 +149,56 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange }) {
     });
   }
 
+  function flyToXZ(to, { duration } = {}) {
+    backToWorld();
+    onFlightChange?.(true);
+    flight.start({ x: player.x, z: player.z }, to, {
+      duration,
+      onArrive: (p) => {
+        player.x = p.x - 6;
+        player.z = p.z + 6;
+        teleportToXZ(player.x, player.z);
+        onFlightChange?.(false);
+        beacons.clearCurrent();
+        arrived = true;
+      },
+    });
+  }
+
+  function setQuests(list) {
+    scene.remove(beacons.group);
+    const quests = list
+      .filter((q) => Number.isFinite(q.lat) && Number.isFinite(q.lng))
+      .map((q) => ({ id: q.id, title: q.title, lat: q.lat, lon: q.lng, type: "odyssee", snap: q.id === "deule-baignable" ? "water" : undefined }));
+    beacons = createBeacons({ scene, data: { types: DATA.types, quests } });
+  }
+
+  if (EMBED) {
+    const nearbyBtn = document.getElementById("ody-nearby");
+    nearbyBtn?.addEventListener("click", () => nearbyId && post({ type: "odyssee:select", id: nearbyId }));
+    window.addEventListener("message", (e) => {
+      if (e.origin !== location.origin || !e.data || typeof e.data.type !== "string") return;
+      const m = e.data;
+      if (m.type === "odyssee:quests" && Array.isArray(m.quests)) setQuests(m.quests);
+      else if (m.type === "odyssee:highlight") highlightId = m.id || null;
+      else if (m.type === "odyssee:minimap") document.body.classList.toggle("embed-right-hidden", !m.visible);
+      else if (m.type === "odyssee:flyTo") {
+        const to = m.id ? beacons.position(m.id) : Number.isFinite(m.lat) ? latLonToXZ(m.lat, m.lng) : null;
+        if (to) flyToXZ(to);
+      } else if (m.type === "odyssee:consequence" && m.id) {
+        const pos = beacons.position(m.id);
+        if (pos) {
+          world.setSite(pos);
+          world.applyConsequence(m.option || "A");
+        }
+      }
+    });
+    post({ type: "odyssee:ready" });
+  }
+
   window.addEventListener("keydown", (e) => {
     if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT") return;
-    if (e.code === "KeyP") flyTo("deule-baignable");
+    if (e.code === "KeyP") EMBED ? beacons.position("deule-baignable") && flyToXZ(beacons.position("deule-baignable")) : flyTo("deule-baignable");
     else if (e.code === "Escape" && s.phase !== "world") backToWorld();
     else if (e.code === "Enter" && s.phase === "card") launch();
     else if (s.phase === "council" && /^Digit[1-3]$/.test(e.code)) {
@@ -156,6 +217,13 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange }) {
       return flight.active;
     },
     flyTo,
+    /** Quest points for the mini-map: [{ x, z, quest }]. */
+    questPoints() {
+      return beacons.beacons.map((b) => ({ x: b.x, z: b.z, quest: b.quest }));
+    },
+    get highlightId() {
+      return highlightId;
+    },
     setBeacons(on) {
       beacons.group.visible = on;
     },
@@ -177,8 +245,14 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange }) {
       }
       arrived = false;
       const near = beacons.update(dt, player.x, player.z, camera);
-      if (near.entered && s.phase === "world" && !flight.active) openCard(near.entered);
-      if (near.exited && s.phase === "card") backToWorld();
+      if (EMBED) {
+        // The app opens its own quest card; we only report the zone.
+        if (near.entered && !flight.active) post({ type: "odyssee:enter", id: near.entered.id });
+        if (near.exited) post({ type: "odyssee:exit", id: near.exited.id });
+      } else {
+        if (near.entered && s.phase === "world" && !flight.active) openCard(near.entered);
+        if (near.exited && s.phase === "card") backToWorld();
+      }
       world.update(dt);
 
       if (s.phase === "agents" && s.plan && !pausedOnDecision() && s.revealed < s.plan.steps.length) {
@@ -195,6 +269,19 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange }) {
       if (hudTimer <= 0) {
         hudTimer = 0.2;
         hud.compass(near, player, camera, s.phase === "world" && !flight.active);
+        if (EMBED) {
+          // « Quête à proximité » under the mini-map, as in the app.
+          const el = document.getElementById("ody-nearby");
+          const close = near.nearest && near.distance < 120 && !flight.active;
+          nearbyId = close ? near.nearest.id : null;
+          if (el) {
+            el.hidden = !close;
+            if (close) {
+              el.querySelector("b").textContent = near.nearest.title;
+              el.querySelector("i").textContent = near.distance < 5 ? "Sur place" : `À ${Math.round(near.distance / 5) * 5} m`;
+            }
+          }
+        }
       }
       return ground;
     },

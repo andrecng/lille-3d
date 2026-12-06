@@ -22,6 +22,16 @@ export function createHud({ data, actions }) {
     <div class="ody-panel" id="ody-panel" hidden></div>
     <div class="ody-hint" id="ody-hint">Marche vers une lumière pour découvrir une quête · <kbd>P</kbd> vol jusqu'à la Deûle</div>`;
   document.body.appendChild(root);
+  // Inside the app: the « Quête à proximité » card under the mini-map (filled by index.js).
+  const wrap = document.querySelector(".hud-top-right");
+  if (wrap && document.body.classList.contains("embed")) {
+    const b = document.createElement("button");
+    b.id = "ody-nearby";
+    b.className = "ody-nearby";
+    b.hidden = true;
+    b.innerHTML = `<span>Quête à proximité</span><b></b><i></i>`;
+    wrap.appendChild(b);
+  }
 
   const $ = (id) => root.querySelector(`#${id}`);
   const panel = $("ody-panel");

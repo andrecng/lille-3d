@@ -139,9 +139,11 @@ function pointInRing([lat, lon], ring) {
 
 // Chunks pre-downloaded by tools/bake-osm.mjs into public/osm/ load from our own server first:
 // the demo never depends on OpenStreetMap or on the venue's wifi.
+// BASE_URL: "/" on its own, "/monde/" once served under the Odyssée app.
+const BASE = import.meta.env.BASE_URL || "/";
 let bakedIndex = null;
 function loadBakedIndex() {
-  bakedIndex ??= fetch("/osm/index.json")
+  bakedIndex ??= fetch(`${BASE}osm/index.json`)
     .then((r) => (r.ok ? r.json() : { chunks: [] }))
     .then((j) => new Set(j.chunks || []))
     .catch(() => new Set());
@@ -153,7 +155,7 @@ async function fetchBaked(cx, cz) {
   const name = `${cx}_${cz}`;
   if (!index.has(name)) return null;
   try {
-    const res = await fetch(`/osm/${name}.json`);
+    const res = await fetch(`${BASE}osm/${name}.json`);
     if (!res.ok) return null;
     const json = await res.json();
     return json.elements?.length ? parseOsmResponse(json) : null;
@@ -177,7 +179,7 @@ export async function fetchChunkOsm(cx, cz) {
     // Instant local seed for Grand'Place (0,0) if pre-fetched
     if (cx === 0 && cz === 0) {
       try {
-        const seedRes = await fetch("/seed_0_0.json");
+        const seedRes = await fetch(`${BASE}seed_0_0.json`);
         if (seedRes.ok) {
           const json = await seedRes.json();
           if (json.elements && json.elements.length > 0) {

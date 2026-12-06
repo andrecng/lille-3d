@@ -34,6 +34,10 @@ if (urlParams.get("hud") === "0") document.body.classList.add("no-hud");
 // Odyssée is the default; ?libre=1 brings back the open-world toys (car, traffic, time button).
 const ODYSSEE = urlParams.get("libre") !== "1";
 if (ODYSSEE) document.body.classList.add("odyssee");
+// ?embed=1: the world runs inside the Odyssée app (iframe). The app draws the interface; we keep the city,
+// the beacons, the compass and the mini-map, and talk to the app with postMessage (see odyssee/index.js).
+const EMBED = urlParams.get("embed") === "1";
+if (EMBED) document.body.classList.add("embed");
 // ?render=1: no animation loop, frames are stepped from outside (tools/render-video.mjs) with a fixed dt.
 const RENDER_MODE = urlParams.get("render") === "1";
 window.__lille = { frames: 0, chunks: 0, centralChunk: false };
@@ -448,6 +452,10 @@ const streetLabelEl = document.getElementById("street-label");
 const fpsBadgeEl = document.getElementById("fps-badge");
 const minimapCanvas = document.getElementById("minimap");
 const minimapCtx = minimapCanvas.getContext("2d");
+// Sharp mini-map on retina screens: the canvas keeps its CSS size, its pixels follow the screen.
+const minimapDpr = Math.min(2, window.devicePixelRatio || 1);
+minimapCanvas.width = Math.round(minimapCanvas.width * minimapDpr);
+minimapCanvas.height = Math.round(minimapCanvas.height * minimapDpr);
 
 function updateModeUI() {
   if (player.inCar) {
@@ -738,7 +746,11 @@ function tick(now) {
   if (streetTimer >= 0.35) {
     streetTimer = 0;
     const nearest = findNearestStreetName(player.x, player.z, loadedChunks);
-    if (nearest) streetLabelEl.textContent = nearest;
+    if (nearest) {
+      streetLabelEl.textContent = nearest;
+      const mmStreet = document.getElementById("minimap-street");
+      if (mmStreet) mmStreet.textContent = nearest;
+    }
   }
 
   // Coords HUD & Minimap — 10 times a second is plenty: it walks every building of every loaded chunk.
@@ -756,7 +768,7 @@ function tick(now) {
     player.yaw,
     carState,
     loadedChunks,
-    { scale: 0.6, showAllLabels: false }
+    { scale: 0.6, showAllLabels: false, dpr: minimapDpr, questPoints: ody.questPoints(), highlightQuestId: ody.highlightId }
   );
   }
 
@@ -770,7 +782,7 @@ function tick(now) {
       player.yaw,
       carState,
       loadedChunks,
-      { scale: 0.85, showAllLabels: true }
+      { scale: 0.85, showAllLabels: true, questPoints: ody.questPoints(), highlightQuestId: ody.highlightId }
     );
   }
 

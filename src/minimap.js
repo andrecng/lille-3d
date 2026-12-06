@@ -37,27 +37,44 @@ export function drawMapCanvas(
   playerYaw,
   carPos,
   loadedChunks,
-  { scale = 0.55, showAllLabels = false } = {}
+  {
+    scale = 0.55,
+    showAllLabels = false,
+    dpr = 1,
+    questPoints = [],
+    highlightQuestId = null,
+    routePoints = [],
+  } = {}
 ) {
   ctx.clearRect(0, 0, width, height);
-  ctx.fillStyle = "#0f1522";
-  ctx.fillRect(0, 0, width, height);
+  ctx.save();
+  if (dpr !== 1) {
+    ctx.scale(dpr, dpr);
+  }
 
-  const cx = width / 2;
-  const cy = height / 2;
+  const w = width / dpr;
+  const h = height / dpr;
+  const cx = w / 2;
+  const cy = h / 2;
+
+  // Deep Odyssée night-slate background
+  ctx.fillStyle = "#0b161d";
+  ctx.fillRect(0, 0, w, h);
 
   const toMapX = (wx) => cx + (wx - centerPos.x) * scale;
   const toMapY = (wz) => cy + (wz - centerPos.z) * scale;
 
-  // Buildings
-  ctx.fillStyle = "rgba(148, 163, 184, 0.3)";
+  // Buildings with crisp slate fill & subtle edge
+  ctx.fillStyle = "#17252f";
+  ctx.strokeStyle = "#223442";
+  ctx.lineWidth = 0.6;
   for (const chunk of loadedChunks.values()) {
     if (!chunk.minimapBuildings) continue;
     for (const pts of chunk.minimapBuildings) {
       if (pts.length < 3) continue;
       const sx0 = toMapX(pts[0].x);
       const sy0 = toMapY(pts[0].z);
-      if (sx0 < -50 || sx0 > width + 50 || sy0 < -50 || sy0 > height + 50) continue;
+      if (sx0 < -50 || sx0 > w + 50 || sy0 < -50 || sy0 > h + 50) continue;
 
       ctx.beginPath();
       ctx.moveTo(sx0, sy0);
@@ -66,16 +83,25 @@ export function drawMapCanvas(
       }
       ctx.closePath();
       ctx.fill();
+      ctx.stroke();
     }
   }
 
-  // Roads
+  // Smooth roads with visual hierarchy
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
   for (const chunk of loadedChunks.values()) {
     if (!chunk.minimapRoads) continue;
     for (const road of chunk.minimapRoads) {
       if (road.pts.length < 2) continue;
-      ctx.strokeStyle = road.isPed ? "rgba(226, 232, 240, 0.24)" : "rgba(255, 255, 255, 0.65)";
-      ctx.lineWidth = Math.max(1, road.width * scale * 0.52);
+      if (road.isPed) {
+        ctx.strokeStyle = "rgba(140, 168, 163, 0.22)";
+      } else if (road.width >= 8) {
+        ctx.strokeStyle = "rgba(214, 168, 110, 0.68)";
+      } else {
+        ctx.strokeStyle = "rgba(190, 210, 218, 0.45)";
+      }
+      ctx.lineWidth = Math.max(0.9, road.width * scale * 0.46);
       ctx.beginPath();
       ctx.moveTo(toMapX(road.pts[0].x), toMapY(road.pts[0].z));
       for (let i = 1; i < road.pts.length; i++) {
@@ -85,75 +111,179 @@ export function drawMapCanvas(
     }
   }
 
-  // Street names with anti-overlap grid
-  const placed = [];
-  const minDist = showAllLabels ? 56 : 44;
-  ctx.font = showAllLabels
-    ? "600 11px -apple-system, BlinkMacSystemFont, sans-serif"
-    : "600 9px -apple-system, BlinkMacSystemFont, sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
+  // Street names only in expanded full map (never cluttered in compact minimap)
+  if (showAllLabels) {
+    const placed = [];
+    const minDist = 56;
+    ctx.font = "500 10.5px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
 
-  const seenNames = new Set();
-  for (const chunk of loadedChunks.values()) {
-    if (!chunk.streetLabels) continue;
-    for (const lbl of chunk.streetLabels) {
-      if (!showAllLabels && !lbl.isMajor) continue;
-      const sx = toMapX(lbl.x);
-      const sy = toMapY(lbl.z);
-      if (sx < 24 || sx > width - 24 || sy < 18 || sy > height - 18) continue;
-      if (seenNames.has(lbl.name)) continue;
+    const seenNames = new Set();
+    for (const chunk of loadedChunks.values()) {
+      if (!chunk.streetLabels) continue;
+      for (const lbl of chunk.streetLabels) {
+        const sx = toMapX(lbl.x);
+        const sy = toMapY(lbl.z);
+        if (sx < 24 || sx > w - 24 || sy < 18 || sy > h - 18) continue;
+        if (seenNames.has(lbl.name)) continue;
 
-      let tooClose = false;
-      for (const p of placed) {
-        if (Math.hypot(p.x - sx, p.y - sy) < minDist) {
-          tooClose = true;
-          break;
+        let tooClose = false;
+        for (const p of placed) {
+          if (Math.hypot(p.x - sx, p.y - sy) < minDist) {
+            tooClose = true;
+            break;
+          }
         }
+        if (tooClose) continue;
+
+        seenNames.add(lbl.name);
+        placed.push({ x: sx, y: sy });
+
+        const shortName =
+          lbl.name.length > 22 ? lbl.name.slice(0, 20) + "…" : lbl.name;
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#0b161d";
+        ctx.strokeText(shortName, sx, sy);
+        ctx.fillStyle = "#d6e7e1";
+        ctx.fillText(shortName, sx, sy);
       }
-      if (tooClose) continue;
-
-      seenNames.add(lbl.name);
-      placed.push({ x: sx, y: sy });
-
-      const shortName = lbl.name.length > 22 ? lbl.name.slice(0, 20) + "…" : lbl.name;
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = "rgba(10, 14, 22, 0.9)";
-      ctx.strokeText(shortName, sx, sy);
-      ctx.fillStyle = "#f8fafc";
-      ctx.fillText(shortName, sx, sy);
     }
   }
 
-  // Car marker
-  const carMX = toMapX(carPos.x);
-  const carMY = toMapY(carPos.z);
-  if (carMX >= 4 && carMX <= width - 4 && carMY >= 4 && carMY <= height - 4) {
-    ctx.fillStyle = "#3b82f6";
+  // Local Odyssée quest beacons
+  for (const qp of questPoints) {
+    const qx = toMapX(qp.x);
+    const qy = toMapY(qp.z);
+    if (qx < -10 || qx > w + 10 || qy < -10 || qy > h + 10) continue;
+
+    const highlighted = highlightQuestId && qp.quest?.id === highlightQuestId;
+    if (highlighted) {
+      ctx.fillStyle = "rgba(176, 237, 196, 0.22)";
+      ctx.beginPath();
+      ctx.arc(qx, qy, 7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = highlighted ? "#b0edc4" : "rgba(120, 228, 224, 0.55)";
     ctx.beginPath();
-    ctx.arc(carMX, carMY, 4.5, 0, Math.PI * 2);
+    ctx.arc(qx, qy, highlighted ? 3.5 : 2.4, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "#0b161d";
+    ctx.lineWidth = 1.2;
     ctx.stroke();
   }
 
-  // Player directional arrow
+  // Active Lille street route path & arrival ring (sober GTA-style GPS line)
+  if (routePoints.length >= 2) {
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    ctx.strokeStyle = "rgba(9, 20, 26, 0.78)";
+    ctx.lineWidth = 4.2;
+    ctx.beginPath();
+    ctx.moveTo(toMapX(routePoints[0].x), toMapY(routePoints[0].z));
+    for (let i = 1; i < routePoints.length; i++) {
+      ctx.lineTo(toMapX(routePoints[i].x), toMapY(routePoints[i].z));
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = "rgba(78, 168, 145, 0.88)";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(toMapX(routePoints[0].x), toMapY(routePoints[0].z));
+    for (let i = 1; i < routePoints.length; i++) {
+      ctx.lineTo(toMapX(routePoints[i].x), toMapY(routePoints[i].z));
+    }
+    ctx.stroke();
+
+    const dest = routePoints[routePoints.length - 1];
+    const dx = toMapX(dest.x);
+    const dy = toMapY(dest.z);
+    ctx.fillStyle = "rgba(78, 168, 145, 0.22)";
+    ctx.beginPath();
+    ctx.arc(dx, dy, 6.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#4ea891";
+    ctx.beginPath();
+    ctx.arc(dx, dy, 3.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#0b161d";
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Discreet periwinkle car marker
+  const carMX = toMapX(carPos.x);
+  const carMY = toMapY(carPos.z);
+  if (carMX >= 4 && carMX <= w - 4 && carMY >= 4 && carMY <= h - 4) {
+    ctx.fillStyle = "#8ba6f7";
+    ctx.beginPath();
+    ctx.arc(carMX, carMY, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#0b161d";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
+
+  // Apple Maps / Odyssée style player marker with soft mint vision cone
   const pMX = toMapX(playerPos.x);
   const pMY = toMapY(playerPos.z);
   ctx.save();
   ctx.translate(pMX, pMY);
   ctx.rotate(-playerYaw + Math.PI);
-  ctx.fillStyle = "#ff6b35";
+
+  const coneRadius = 26;
+  const coneSpread = (26 * Math.PI) / 180;
+  const coneGrad = ctx.createRadialGradient(0, 0, 2, 0, 0, coneRadius);
+  coneGrad.addColorStop(0, "rgba(176, 237, 196, 0.34)");
+  coneGrad.addColorStop(1, "rgba(176, 237, 196, 0)");
+  ctx.fillStyle = coneGrad;
   ctx.beginPath();
-  ctx.moveTo(0, -7);
-  ctx.lineTo(5, 6);
-  ctx.lineTo(0, 3);
-  ctx.lineTo(-5, 6);
+  ctx.moveTo(0, 0);
+  ctx.arc(
+    0,
+    0,
+    coneRadius,
+    -Math.PI / 2 - coneSpread,
+    -Math.PI / 2 + coneSpread
+  );
   ctx.closePath();
   ctx.fill();
-  ctx.strokeStyle = "#ffffff";
-  ctx.lineWidth = 1.2;
+
+  // Player dot halo & crisp center
+  ctx.fillStyle = "rgba(176, 237, 196, 0.28)";
+  ctx.beginPath();
+  ctx.arc(0, 0, 8, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#b0edc4";
+  ctx.beginPath();
+  ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#011412";
+  ctx.lineWidth = 1.6;
   ctx.stroke();
+  ctx.restore();
+
+  // Subtle edge vignette on compact minimap
+  if (!showAllLabels) {
+    const vig = ctx.createRadialGradient(
+      cx,
+      cy,
+      Math.min(w, h) * 0.36,
+      cx,
+      cy,
+      Math.max(w, h) * 0.72
+    );
+    vig.addColorStop(0, "rgba(1, 20, 18, 0)");
+    vig.addColorStop(1, "rgba(1, 20, 18, 0.55)");
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, w, h);
+  }
+
   ctx.restore();
 }

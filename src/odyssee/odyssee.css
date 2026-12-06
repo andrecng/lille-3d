@@ -102,3 +102,56 @@ body.flying #ody .ody-hint { display: none; }
 }
 
 body.no-hud #ody { display: none !important; }
+
+/* ---------------------------------------------------------------------------------------------------
+   ?embed=1 — the world inside the Odyssée app. The app draws the top bar, the quest cards and the
+   buttons; here only the city, the beacons, the compass and the app-style mini-map remain.
+   --------------------------------------------------------------------------------------------------- */
+body.embed #hud .hud-top-left,
+body.embed #hud .hud-bottom-left,
+body.embed #hud .hud-bottom-right,
+body.embed #hud #prompt-banner,
+body.embed #hud .coords-pill,
+body.embed #ody-panel,
+body.embed #ody-steps,
+body.embed .minimap-hint { display: none !important; }
+
+/* The compass sits under the app's top banner; the hint sits above the app's scale switcher. */
+body.embed .ody-compass { top: 72px; font-size: 15px; padding: 8px 16px; }
+body.embed .ody-hint { bottom: 96px; font-size: 13px; }
+
+/* Mini-map: the app's card (dark glass, rounded, street name and M underneath). */
+body.embed .hud-top-right { top: 16px; right: 16px; gap: 8px; align-items: stretch; }
+body.embed.embed-right-hidden .hud-top-right { display: none; }
+body.embed .minimap-wrap {
+  width: 168px; height: auto; padding: 6px; border-radius: 22px;
+  border: 1px solid rgba(236, 247, 241, 0.12); background: rgba(1, 20, 18, 0.78);
+  box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.65); backdrop-filter: blur(20px);
+}
+body.embed .minimap-wrap:hover { border-color: rgba(176, 237, 196, 0.35); }
+body.embed #minimap { width: 100%; height: 146px; border-radius: 16px; background: #0b161d; }
+body.embed .minimap-north {
+  top: 10px; background: none; color: rgba(176, 237, 196, 0.75);
+  font: 600 9px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.2em;
+}
+.minimap-foot { display: none; }
+body.embed .minimap-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px 2px;
+  font: 500 10.5px "Inter", system-ui, sans-serif; color: #d6e7e1;
+}
+body.embed .minimap-foot span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.embed .minimap-foot kbd {
+  flex-shrink: 0; padding: 1px 4px; border-radius: 4px; border: 1px solid rgba(236, 247, 241, 0.12);
+  font: 9px ui-monospace, SFMono-Regular, Menlo, monospace; color: #7f9a95;
+}
+.ody-nearby {
+  pointer-events: auto; display: flex; flex-direction: column; gap: 3px; width: 168px; padding: 8px 12px;
+  border-radius: 16px; border: 1px solid rgba(176, 237, 196, 0.35); background: rgba(1, 20, 18, 0.85);
+  backdrop-filter: blur(20px); text-align: left; cursor: pointer; font-family: "Inter", system-ui, sans-serif;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+}
+.ody-nearby[hidden] { display: none; }
+.ody-nearby:hover { border-color: #b0edc4; }
+.ody-nearby span { font: 600 10px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.05em; text-transform: uppercase; color: #b0edc4; }
+.ody-nearby b { font-size: 12px; line-height: 1.25; color: #ecf7f1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ody-nearby i { font-style: normal; font-size: 11px; color: #adc5bf; }
