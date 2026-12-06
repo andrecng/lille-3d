@@ -11,13 +11,20 @@
     { "id": "ingenieure", "name": "Nora", "role": "Ingénieure" },
     { "id": "chercheur", "name": "Soren", "role": "Chercheur" },
     { "id": "designer", "name": "Mila", "role": "Designer" },
-    { "id": "juriste", "name": "Thémis", "role": "Juriste" }
+    { "id": "juriste", "name": "Thémis", "role": "Juriste" },
+    { "id": "synthese", "name": "Synthèse", "role": "Agent de synthèse" }
   ],
   "roles": [
-    { "id": "capitaine", "name": "Capitaine", "mission": "Fait avancer l'équipe vers une décision." },
-    { "id": "sceptique", "name": "Sceptique", "mission": "Cherche la faille dans chaque option." },
-    { "id": "voix_habitants", "name": "Voix des habitants", "mission": "Parle pour ceux qui vivent ici." },
-    { "id": "gardien_futur", "name": "Gardien du futur", "mission": "Pense à ceux qui viendront après." }
+    { "id": "capitaine", "color": "#edc77a", "name": "Capitaine", "mission": "Fait avancer l'équipe vers une décision." },
+    { "id": "sceptique", "color": "#b4a1f6", "name": "Sceptique", "mission": "Cherche la faille dans chaque option." },
+    { "id": "voix_habitants", "color": "#91deec", "name": "Voix des habitants", "mission": "Parle pour ceux qui vivent ici." },
+    { "id": "gardien_futur", "color": "#a0d9a8", "name": "Gardien du futur", "mission": "Pense à ceux qui viendront après." }
+  ],
+  "students": [
+    { "id": "ines", "name": "Inès", "role": "capitaine" },
+    { "id": "leo", "name": "Léo", "role": "sceptique" },
+    { "id": "samira", "name": "Samira", "role": "voix_habitants" },
+    { "id": "noah", "name": "Noah", "role": "gardien_futur" }
   ],
   "quests": [
     {
@@ -40,6 +47,23 @@
           { "id": "s4", "agent": "juriste", "title": "Le budget ne suffit pas pour tout", "summary": "La phase 1 ne peut pas tout financer. Ce n'est pas aux agents de choisir qui aura accès à l'eau.", "decision_required": true },
           { "id": "s5", "agent": "designer", "title": "Première saison de baignade", "summary": "Ouverture surveillée avec les écoles riveraines et un carnet d'entretien tenu par les élèves.", "decision_required": false }
         ],
+        "discussion": [
+          {"id": "m1", "student": "ines", "option": "A", "text": "Je partirais sur les trois petits bassins. Si tout se passe au centre, on perd déjà une partie des gens.", "reactions": {"idea": ["samira"]}},
+          {"id": "m2", "student": "leo", "option": "B", "replyTo": "m1", "text": "Et quand il pleut fort ? Trois bassins, ça fait trois endroits à vérifier. On ne sait même pas si on aura assez de monde pour le faire.", "reactions": {"idea": ["noah", "ines"]}},
+          {"id": "m3", "student": "samira", "option": "A", "replyTo": "m2", "text": "Chez moi, prendre deux bus pour aller à la piscine, ça suffit à renoncer. Si on attend, est-ce qu’on peut garder au moins les trois accès gratuits dans le projet ?", "reactions": {"idea": ["ines", "noah", "leo"]}},
+          {"id": "m4", "student": "noah", "option": "C", "text": "La grande piscine aurait une seule équipe de surveillance. Mais si l’entrée est payante, les créneaux scolaires ne règlent pas le problème le week-end.", "reactions": {"unsure": ["samira"]}},
+          {"id": "m5", "student": "ines", "option": "A", "replyTo": "m2", "text": "OK, je n’avais pas pensé à l’après-orage. Si on choisit A, il faut savoir qui ferme les bassins quand les mesures sont mauvaises.", "reactions": {"idea": ["leo", "noah"]}},
+          {"id": "m6", "student": "leo", "option": "B", "replyTo": "m5", "text": "Même avec des capteurs, il faut quelqu’un pour les entretenir. Je préfère qu’on règle ça avant de promettre une date d’ouverture.", "reactions": {"idea": ["ines"]}},
+          {"id": "m7", "student": "samira", "option": "B", "replyTo": "m6", "text": "Je peux suivre B si on annonce ce qu’on mesure et si les futurs accès restent gratuits. Sinon, les gens vont juste entendre « attendez encore ».", "reactions": {"idea": ["noah", "ines"], "changed": ["ines"]}},
+          {"id": "m8", "student": "ines", "option": "B", "replyTo": "m7", "text": "J’ai changé d’avis. Je voulais ouvrir vite, mais je préfère qu’on publie les résultats d’abord. Et je garde ta condition sur la gratuité.", "reactions": {"idea": ["samira", "leo"]}},
+          {"id": "m9", "student": "noah", "option": "B", "replyTo": "m8", "text": "On peut laisser à la prochaine classe un carnet avec les endroits testés et les relevés après la pluie. Elle pourra reprendre sans repartir de zéro.", "reactions": {"idea": ["samira", "leo"]}},
+          {"id": "m10", "student": "leo", "option": "B", "replyTo": "m9", "text": "D’accord. On commence par dépolluer, et les ouvertures gratuites restent dans le plan. Avant d’ouvrir, on vérifie aussi qui sera là pour surveiller.", "reactions": {"idea": ["noah"]}}
+        ],
+        "synthesis": {
+          "A": {"position": "Ouvrir des accès gratuits près des quartiers, avec une surveillance sur trois sites.", "agreement": "Rapprocher la baignade des quartiers et préciser qui contrôle l’eau après la pluie."},
+          "B": {"position": "Dépolluer avant d’ouvrir, puis publier des relevés comparables.", "agreement": "Préparer des accès gratuits et vérifier la qualité de l’eau avant l’ouverture."},
+          "C": {"position": "Regrouper la surveillance au centre, avec un accès payant hors créneaux scolaires.", "agreement": "Rendre la surveillance faisable et prévoir un accès pour les élèves et les familles."}
+        },
         "decision": {
           "question": "Comment ouvrir la baignade sur la Deûle dès la phase 1 ?",
           "options": [

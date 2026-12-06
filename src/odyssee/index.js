@@ -1,12 +1,12 @@
 // Odyssée on top of Lille 3D: quests in the city, the 4-step loop (Comprendre → Décider → Construire →
-// Conséquence), the agents, the Council with phone votes, and the consequence in the world.
+// Conséquence), the agents, the Council discussion, and the consequence in the world.
 // The flow lives here; everything drawn on screen lives in hud.js so the UI can be redone from the mockups
 // without touching the logic.
 import DATA from "./quests.json";
 import { createBeacons } from "./beacons.js";
 import { createQuestWorld } from "./world.js";
 import { createFlight } from "./flight.js";
-import { listenVotes, resetVotes } from "./votes.js";
+import { REACTIONS, revealMessage, startDiscussion, summarizeDiscussion, toggleReaction } from "./discussion.js";
 import { createHud } from "./hud.js";
 
 const REVEAL_EVERY = 1.7; // seconds between two agent steps
@@ -23,9 +23,8 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange }) {
     plan: null,
     revealed: 0,
     revealTimer: 0,
-    votes: [],
+    discussion: null,
     choice: null,
-    stopVotes: null,
   };
 
   const hud = createHud({
@@ -35,8 +34,9 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange }) {
       close: () => backToWorld(),
       goTo: (id) => flyTo(id),
       council: () => openCouncil(),
-      choose: (optionId) => decide(optionId),
-      closeVote: () => decide(majority()),
+      engage: () => engage(),
+      addMessage: (message) => addMessage(message),
+      react: (messageId, reaction, studentId) => react(messageId, reaction, studentId),
       profile: () => setPhase("profile"),
     },
   });
@@ -51,26 +51,20 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange }) {
     s.plan = null;
     s.revealed = 0;
     s.choice = null;
-    s.votes = [];
+    s.discussion = null;
     const pos = beacons.position(q.id);
     if (pos) world.setSite(pos);
     setPhase("card");
   }
 
-  async function launch() {
-    if (!s.quest?.playable) return;
-    setPhase("agents");
-    world.showAgents(true);
-    try {
-      const r = await fetch("/api/agents", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ questId: s.quest.id }) });
-      s.plan = (await r.json()).plan;
-    } catch {
-      s.plan = s.quest.scenario; // offline: the written scenario ships with the app
-    }
+  function launch() {
+    if (s.phase !== "card" || !s.quest?.playable) return;
+    s.plan = s.quest.scenario;
     s.revealed = 1;
     s.revealTimer = 0;
+    world.showAgents(true);
     world.setWorking(s.plan.steps[1]?.agent);
-    hud.render(s, { done });
+    setPhase("agents");
   }
 
   function pausedOnDecision() {
@@ -79,27 +73,47 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange }) {
   }
 
   function openCouncil() {
-    setPhase("council");
+    if (s.phase !== "agents" || !pausedOnDecision()) return;
+    document.exitPointerLock?.();
     world.setWorking(null);
-    resetVotes(s.quest.id);
-    s.stopVotes?.();
-    s.stopVotes = listenVotes(s.quest.id, (v) => {
-      s.votes.push(v);
-      hud.render(s, { done });
-    });
+    s.discussion = startDiscussion(s.plan.discussion, performance.now());
+    setPhase("council");
   }
 
-  function majority() {
-    const options = s.plan.decision.options;
-    const count = (id) => s.votes.filter((v) => v.optionId === id).length;
-    return options.reduce((best, o) => (count(o.id) > count(best.id) ? o : best), options[0]).id;
+  function addMessage({ student, text, option, replyTo }) {
+    if (s.phase !== "council" || !DATA.students.some(({ id }) => id === student)) return false;
+    text = text.trim().slice(0, 360);
+    if (!text) return false;
+    const thread = s.discussion;
+    thread.messages.push({
+      id: `live-${++thread.lastId}`,
+      student,
+      text,
+      option: s.plan.decision.options.some(({ id }) => id === option) ? option : null,
+      replyTo: thread.messages.some(({ id }) => id === replyTo) ? replyTo : null,
+      reactions: {},
+    });
+    hud.render(s, { done });
+    return true;
+  }
+
+  function react(messageId, reaction, studentId) {
+    if (s.phase !== "council" || !Object.hasOwn(REACTIONS, reaction) || !DATA.students.some(({ id }) => id === studentId)) return;
+    const message = s.discussion.messages.find(({ id }) => id === messageId);
+    if (!message) return;
+    toggleReaction(message, reaction, studentId);
+    hud.render(s, { done });
+  }
+
+  function engage() {
+    if (s.phase !== "council" || s.discussion.next < s.discussion.script.length) return;
+    decide(summarizeDiscussion(s.plan, s.discussion.messages).choice.id);
   }
 
   function decide(optionId) {
     if (s.phase !== "council") return;
-    s.stopVotes?.();
-    s.stopVotes = null;
-    s.choice = s.plan.decision.options.find((o) => o.id === optionId) || s.plan.decision.options[0];
+    s.choice = s.plan.decision.options.find((o) => o.id === optionId);
+    if (!s.choice) return;
     world.applyConsequence(s.choice.id);
     world.showAgents(true);
     s.revealed = s.plan.steps.length; // the agents finish the work once humans have decided
@@ -109,8 +123,6 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange }) {
   }
 
   function backToWorld() {
-    s.stopVotes?.();
-    s.stopVotes = null;
     world.showAgents(false);
     s.quest = null;
     setPhase("world");
@@ -136,14 +148,10 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange }) {
   }
 
   window.addEventListener("keydown", (e) => {
-    if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT") return;
+    if (e.target.closest?.("input, textarea, select")) return;
     if (e.code === "KeyP") flyTo("deule-baignable");
     else if (e.code === "Escape" && s.phase !== "world") backToWorld();
-    else if (e.code === "Enter" && s.phase === "card") launch();
-    else if (s.phase === "council" && /^Digit[1-3]$/.test(e.code)) {
-      const o = s.plan.decision.options[Number(e.code.slice(5)) - 1];
-      if (o) decide(o.id);
-    }
+    else if (e.code === "Enter" && s.phase === "card" && !e.target.closest?.("button")) launch();
   });
 
   let hudTimer = 0;
@@ -180,6 +188,10 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange }) {
       if (near.entered && s.phase === "world" && !flight.active) openCard(near.entered);
       if (near.exited && s.phase === "card") backToWorld();
       world.update(dt);
+
+      if (s.phase === "council" && revealMessage(s.discussion, performance.now())) {
+        hud.render(s, { done });
+      }
 
       if (s.phase === "agents" && s.plan && !pausedOnDecision() && s.revealed < s.plan.steps.length) {
         s.revealTimer += dt;

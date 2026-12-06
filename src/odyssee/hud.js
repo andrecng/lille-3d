@@ -1,6 +1,6 @@
 // Everything Odyssée draws on screen. Placeholder look (to be redone from the mockups); the structure is
 // the simplified one: one screen asks one thing, the 4-step bar is always visible during a quest.
-import QRCode from "qrcode";
+import { REACTIONS, summarizeDiscussion } from "./discussion.js";
 import "./odyssee.css";
 
 const STEPS = ["Comprendre", "Décider", "Construire", "Conséquence"];
@@ -28,14 +28,67 @@ export function createHud({ data, actions }) {
   const steps = $("ody-steps");
   const typeOf = (q) => data.types[q.type];
   const agent = (id) => data.agents.find((a) => a.id === id);
-  let qrFor = null;
-  let qrUrl = "";
+  const student = (id) => data.students.find((person) => person.id === id);
+  const roleFor = (person) => data.roles.find((role) => role.id === person.role);
+  let lastPhase;
+  let councilState;
+
+  // Les raccourcis de conduite ne doivent pas recevoir les touches du formulaire.
+  root.addEventListener("keydown", (event) => {
+    if (event.target.closest("form")) event.stopPropagation();
+  });
+
+  function updateReactionButtons() {
+    const author = $("ody-author")?.value;
+    for (const button of panel.querySelectorAll("[data-act=react]")) {
+      const message = councilState.discussion.messages.find(({ id }) => id === button.dataset.id);
+      const authors = message.reactions[button.dataset.reaction] ?? [];
+      const label = REACTIONS[button.dataset.reaction].label;
+      const names = authors.map((id) => student(id).name).join(", ");
+      button.querySelector("span").textContent = authors.length;
+      button.setAttribute("aria-pressed", String(authors.includes(author)));
+      button.setAttribute("aria-label", `${label} (${authors.length})`);
+      button.title = names ? `${label} · ${names}` : label;
+    }
+  }
+
+  function setReply(id) {
+    const message = councilState.discussion.messages.find((item) => item.id === id);
+    const form = $("ody-composer");
+    form.dataset.replyTo = message?.id ?? "";
+    $("ody-reply-context").hidden = !message;
+    $("ody-reply-name").textContent = message ? student(message.student).name : "";
+    if (message) $("ody-message").focus();
+  }
+
+  panel.addEventListener("submit", (event) => {
+    if (event.target.id !== "ody-composer") return;
+    event.preventDefault();
+    const form = event.target;
+    const sent = actions.addMessage({
+      student: $("ody-author").value,
+      text: $("ody-message").value,
+      option: $("ody-citation").value,
+      replyTo: form.dataset.replyTo,
+    });
+    if (sent) {
+      $("ody-message").value = "";
+      $("ody-citation").value = "";
+      setReply(null);
+      $("ody-message").focus();
+    }
+  });
+  panel.addEventListener("change", (event) => {
+    if (event.target.id === "ody-author") updateReactionButtons();
+  });
 
   panel.addEventListener("click", (e) => {
     const b = e.target.closest("[data-act]");
     if (!b) return;
     const act = b.dataset.act;
-    if (act === "choose") actions.choose(b.dataset.id);
+    if (act === "react") actions.react(b.dataset.id, b.dataset.reaction, $("ody-author").value);
+    else if (act === "reply") setReply(b.dataset.id);
+    else if (act === "cancelReply") setReply(null);
     else if (act === "goTo") actions.goTo(b.dataset.id);
     else actions[act]?.();
   });
@@ -93,31 +146,100 @@ export function createHud({ data, actions }) {
   }
 
   function council(s) {
-    const d = s.plan.decision;
-    const total = s.votes.length;
-    const count = (id) => s.votes.filter((v) => v.optionId === id).length;
-    const role = (id) => data.roles.find((r) => r.id === id)?.name ?? id;
+    const decision = s.plan.decision;
     return `
-      <div class="ody-council">
-        <p class="ody-kicker">Le Conseil</p>
-        <h1>${esc(d.question)}</h1>
-        <div class="ody-options">
-          ${d.options.map((o, i) => `
-            <button class="ody-option" data-act="choose" data-id="${o.id}">
-              <span class="ody-key">${i + 1}</span>
-              <strong>${esc(o.title)}</strong>
-              <span>${esc(o.description)}</span>
-              <span class="ody-effects">${Object.entries(o.effects).map(([k, v]) => `<i class="${v >= 0 ? "up" : "down"}">${{ qualiteVie: "Qualité de vie", environnement: "Environnement", budget: "Budget", inegalites: "Égalité" }[k]} ${v > 0 ? "+" : ""}${v}</i>`).join("")}</span>
-              <span class="ody-bar"><span style="width:${total ? (count(o.id) / total) * 100 : 0}%"></span></span>
-              <span class="ody-count">${count(o.id)} vote${count(o.id) > 1 ? "s" : ""}</span>
-            </button>`).join("")}
+      <section class="ody-council" aria-labelledby="ody-council-question">
+        <header class="ody-council-header">
+          <p class="ody-kicker">Le Conseil</p>
+          <h1 id="ody-council-question">${esc(decision.question)}</h1>
+        </header>
+        <div class="ody-council-grid">
+          <section class="ody-options" aria-label="Options à discuter">
+            ${decision.options.map((o) => `
+              <article class="ody-option">
+                <h2><span class="ody-key">${esc(o.id)}</span> ${esc(o.title)}</h2>
+                <p>${esc(o.description)}</p>
+              </article>`).join("")}
+          </section>
+          <section class="ody-conversation" aria-label="Discussion du Conseil">
+            <div class="ody-thread-scroll" id="ody-thread-scroll" tabindex="0" aria-label="Messages du Conseil">
+              <ol class="ody-thread" id="ody-thread" aria-live="polite"></ol>
+              <p class="ody-typing" id="ody-typing" role="status" hidden></p>
+              <section class="ody-synthesis" id="ody-synthesis" aria-label="Synthèse du Conseil" hidden></section>
+            </div>
+            <form class="ody-composer" id="ody-composer">
+              <div class="ody-compose-meta">
+                <label for="ody-author">Rôle</label>
+                <select id="ody-author" name="student">
+                  ${data.students.map((person) => `<option value="${esc(person.id)}">${esc(person.name)} · ${esc(roleFor(person).name)}</option>`).join("")}
+                </select>
+                <label for="ody-citation">Option citée</label>
+                <select id="ody-citation" name="option">
+                  <option value="">Aucune</option>
+                  ${decision.options.map(({ id }) => `<option value="${esc(id)}">${esc(id)}</option>`).join("")}
+                </select>
+              </div>
+              <p class="ody-reply-context" id="ody-reply-context" hidden>En réponse à <b id="ody-reply-name"></b> <button type="button" class="ody-text-button" data-act="cancelReply">Annuler</button></p>
+              <div class="ody-compose-entry">
+                <textarea id="ody-message" name="message" aria-label="Ajouter un message" placeholder="Ajouter un message" maxlength="360" rows="2" required></textarea>
+                <button type="submit">Ajouter</button>
+              </div>
+            </form>
+          </section>
         </div>
-        <div class="ody-council-foot">
-          <div class="ody-qr"><img id="ody-qr" alt="QR code pour voter" src="${qrFor === s.quest.id ? qrUrl : ""}"/><span>Votez depuis votre téléphone</span></div>
-          <ul class="ody-feed">${s.votes.slice(-4).reverse().map((v) => `<li><b>${esc(role(v.roleId))}</b> ${v.argument ? `« ${esc(v.argument)} »` : `a voté ${esc(v.optionId)}`}</li>`).join("")}</ul>
-          <button class="ody-primary" data-act="closeVote">Clore le vote</button>
+      </section>`;
+  }
+
+  function messageCard(message, byId) {
+    const person = student(message.student);
+    const role = roleFor(person);
+    const parent = byId.get(message.replyTo);
+    return `<li class="ody-message${parent ? " ody-message-reply" : ""}" data-message="${esc(message.id)}" style="--role:${role.color}">
+      <span class="ody-avatar" aria-hidden="true">${esc(person.name[0])}</span>
+      <div class="ody-message-body">
+        <div class="ody-message-meta"><strong>${esc(person.name)}</strong><span class="ody-role">${esc(role.name)}</span>${message.option ? `<span class="ody-cited">Option ${esc(message.option)}</span>` : ""}</div>
+        ${parent ? `<div class="ody-reply-quote">↳ En réponse à ${esc(student(parent.student).name)}</div>` : ""}
+        <p>${esc(message.text)}</p>
+        <div class="ody-message-actions">
+          ${Object.entries(REACTIONS).map(([id, reaction]) => `<button type="button" data-act="react" data-id="${esc(message.id)}" data-reaction="${id}">${reaction.icon} <span></span></button>`).join("")}
+          <button type="button" class="ody-text-button" data-act="reply" data-id="${esc(message.id)}">Répondre</button>
         </div>
-      </div>`;
+      </div>
+    </li>`;
+  }
+
+  function updateCouncil(s) {
+    const list = $("ody-thread");
+    const scroll = $("ody-thread-scroll");
+    const atBottom = scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop < 48;
+    const thread = s.discussion;
+    const byId = new Map(thread.messages.map((message) => [message.id, message]));
+    for (const message of thread.messages.slice(list.children.length)) {
+      list.insertAdjacentHTML("beforeend", messageCard(message, byId));
+    }
+    updateReactionButtons();
+    const next = thread.script[thread.next];
+    const typing = $("ody-typing");
+    const nextLabel = next ? `${student(next.student).name} écrit…` : "";
+    if (typing.textContent !== nextLabel) typing.textContent = nextLabel;
+    typing.hidden = !next;
+    if (!next) {
+      const target = $("ody-synthesis");
+      const { choice, lines } = summarizeDiscussion(s.plan, thread.messages);
+      const content = lines.join("\n");
+      if (target.dataset.content !== content) {
+        target.dataset.content = content;
+        target.innerHTML = `
+          <ol class="ody-plan"><li>
+            <b>${esc(agent("synthese").role)}</b>
+            <strong>${esc(agent("synthese").name)} du Conseil</strong>
+            <ul>${lines.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>
+          </li></ol>
+          <div class="ody-engage"><span>Option ${esc(choice.id)} · ${esc(choice.title)}</span><button type="button" class="ody-primary" data-act="engage">On s’engage sur cette voie</button></div>`;
+      }
+      target.hidden = false;
+    }
+    if (atBottom) scroll.scrollTop = scroll.scrollHeight;
   }
 
   function consequence(s) {
@@ -159,7 +281,9 @@ export function createHud({ data, actions }) {
   return {
     render(s, { done }) {
       root.dataset.phase = s.phase;
-      renderSteps(s.phase);
+      const phaseChanged = lastPhase !== s.phase;
+      lastPhase = s.phase;
+      if (phaseChanged) renderSteps(s.phase);
       $("ody-hint").hidden = s.phase !== "world";
       if (s.phase === "world") {
         panel.hidden = true;
@@ -168,21 +292,17 @@ export function createHud({ data, actions }) {
       }
       panel.hidden = false;
       panel.className = `ody-panel ody-${s.phase}`;
-      panel.innerHTML =
-        s.phase === "card" ? card(s) :
-        s.phase === "agents" ? agents(s) :
-        s.phase === "council" ? council(s) :
-        s.phase === "consequence" ? consequence(s) :
-        profile(s, done);
-      if (s.phase === "council" && qrFor !== s.quest.id) {
-        qrFor = s.quest.id;
-        const url = `${location.origin}/vote.html?q=${encodeURIComponent(s.quest.id)}`;
-        QRCode.toDataURL(url, { margin: 1, width: 240, color: { dark: "#0b1530", light: "#ffffff" } }).then((u) => {
-          qrUrl = u;
-          const img = root.querySelector("#ody-qr");
-          if (img) img.src = u;
-        });
+      if (s.phase === "council") {
+        councilState = s;
+        if (phaseChanged) panel.innerHTML = council(s);
+        updateCouncil(s);
+        return;
       }
+      councilState = null;
+      panel.innerHTML = s.phase === "card" ? card(s)
+        : s.phase === "agents" ? agents(s)
+        : s.phase === "consequence" ? consequence(s)
+        : profile(s, done);
     },
     compass(near, player, camera, visible) {
       const el = $("ody-compass");
