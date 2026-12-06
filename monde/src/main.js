@@ -69,7 +69,7 @@ const lighting = createLighting({
   scene, camera, renderer, atmosphere,
   splits: quality.shadowSplits, mapSize: quality.shadowMap, margin: quality.shadowMargin,
 });
-const startT = urlParams.has("time") ? Number(urlParams.get("time")) : SHOT ? 0.4 : 0.22;
+const startT = urlParams.has("time") ? Number(urlParams.get("time")) : SHOT ? 0.4 : 0.676;
 const tod = createTimeOfDay({ keys: LILLE_KEYS, start: startT });
 const post = createLillePost({ renderer, scene, camera, ao: quality.ao, bloom: quality.bloom });
 
@@ -111,7 +111,7 @@ const player = {
   y: 0,
   z: SHOT ? SHOT.eye.z : 24,
   vy: 0,
-  yaw: 0,
+  yaw: Math.PI,
   walkPhase: 0,
   inCar: false,
 };
@@ -544,6 +544,13 @@ const ody = initOdyssee({
   onFlightChange: (on) => document.body.classList.toggle("flying", on),
   onToggleMap: () => setMapModal(!mapModalOpen),
   onPlayerPreset: setPlayerAvatar,
+  onFaceTarget: (tx, tz) => {
+    if (player.walkPhase > 0.05) return;
+    const angle = Math.atan2(tx - player.x, tz - player.z);
+    player.yaw = angle;
+    character.root.rotation.y = angle;
+    camState.yaw = angle + Math.PI;
+  },
 });
 const perf = createPerfMonitor({ renderer, enabled: urlParams.get("perf") === "1" });
 window.__lille.ody = ody;

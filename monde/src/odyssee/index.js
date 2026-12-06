@@ -22,7 +22,7 @@ const post = (msg) => window.parent !== window && window.parent.postMessage(msg,
 // One colour for the app's quests: the Odyssée mint.
 DATA.types.odyssee = { label: "Quête", color: "#b0edc4" };
 
-export function initOdyssee({ scene, player, teleportToXZ, onFlightChange, onToggleMap, onPlayerPreset }) {
+export function initOdyssee({ scene, player, teleportToXZ, onFlightChange, onToggleMap, onPlayerPreset, onFaceTarget }) {
   // In the app, the beacons wait for the app's quest list; on its own, the world shows its own quests.
   let beacons = createBeacons({ scene, data: EMBED ? { types: DATA.types, quests: [] } : DATA });
   let highlightId = null;
@@ -171,6 +171,19 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange, onTog
       .filter((q) => Number.isFinite(q.lat) && Number.isFinite(q.lng))
       .map((q) => ({ id: q.id, title: q.title, lat: q.lat, lon: q.lng, type: "odyssee", snap: q.id === "deule-baignable" ? "water" : undefined }));
     beacons = createBeacons({ scene, data: { types: DATA.types, quests } });
+    // Orienter le personnage vers le halo lumineux le plus proche dès le départ
+    if (beacons.beacons.length > 0 && onFaceTarget) {
+      let best = beacons.beacons[0];
+      let bestD = Infinity;
+      for (const b of beacons.beacons) {
+        const d = Math.hypot(b.x - player.x, b.z - player.z);
+        if (d < bestD) {
+          bestD = d;
+          best = b;
+        }
+      }
+      onFaceTarget(best.x, best.z);
+    }
   }
 
   if (EMBED) {
