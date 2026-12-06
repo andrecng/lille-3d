@@ -166,12 +166,21 @@ export interface VoteEntry {
   timestamp: number;
 }
 
+export interface CognitiveProfile {
+  archetype: string;
+  subtitle: string;
+  summary: string;
+  scienceBasis: string;
+  strengths: string[];
+}
+
 export interface StudentProfile {
   slug: string;
   name: string;
   promo: string;
   teamName: string;
   synthesis: string;
+  cognitiveProfile?: CognitiveProfile;
   radar: {
     questionner: number;
     decider: number;

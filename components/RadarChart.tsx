@@ -11,6 +11,7 @@ interface RadarChartProps {
     cooperer: number;
     perseverer: number;
   };
+  compact?: boolean;
 }
 
 const AXES = [
@@ -21,7 +22,7 @@ const AXES = [
   { key: "perseverer" as const, label: "Persévérer" },
 ];
 
-export function RadarChart({ values }: RadarChartProps) {
+export function RadarChart({ values, compact = false }: RadarChartProps) {
   const size = 340;
   const cx = size / 2;
   const cy = size / 2;
@@ -45,7 +46,7 @@ export function RadarChart({ values }: RadarChartProps) {
     <div className="flex flex-col items-center justify-center">
       <svg
         viewBox={`0 0 ${size} ${size}`}
-        className="w-full max-w-[340px] overflow-visible"
+        className={`w-full overflow-visible ${compact ? "max-w-[235px]" : "max-w-[340px]"}`}
         role="img"
         aria-label="Radar des 5 compétences humaines"
       >

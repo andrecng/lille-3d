@@ -842,6 +842,14 @@ export const STUDENT_PROFILES: Record<string, StudentProfile> = {
     promo: "Promo 2026",
     teamName: "Équipe Deûle",
     synthesis: "Maëlle sait faire converger un groupe divisé.",
+    cognitiveProfile: {
+      archetype: "Architecte du consensus",
+      subtitle: "Intelligence collective · Facteur c",
+      summary:
+        "Fait émerger des décisions que personne n'aurait trouvées seul, en équilibrant la parole et les tensions.",
+      scienceBasis: "Woolley & Malone (MIT, Science 2010) · OCDE Learning Compass 2030",
+      strengths: ["Sensibilité sociale", "Arbitrage éthique", "Convergence d'équipe"],
+    },
     radar: {
       questionner: 88,
       decider: 92,
@@ -909,6 +917,14 @@ export const STUDENT_PROFILES: Record<string, StudentProfile> = {
     promo: "Promo 2026",
     teamName: "Équipe Deûle",
     synthesis: "Léo repère les angles morts avant tout le monde.",
+    cognitiveProfile: {
+      archetype: "Détecteur de failles",
+      subtitle: "Pensée critique · Pré-mortem",
+      summary:
+        "Met chaque idée à l'épreuve du réel avant qu'elle ne soit lancée et débusque les biais cachés.",
+      scienceBasis: "Kahneman (Système 2, 2011) · Gary Klein (Méthode Pré-Mortem, HBR)",
+      strengths: ["Esprit critique", "Détection de biais", "Rigueur factuelle"],
+    },
     radar: {
       questionner: 96,
       decider: 78,
@@ -948,6 +964,14 @@ export const STUDENT_PROFILES: Record<string, StudentProfile> = {
     promo: "Promo 2026",
     teamName: "Équipe Deûle",
     synthesis: "Samira ramène toujours le débat à l'impact humain concret.",
+    cognitiveProfile: {
+      archetype: "Traductrice du réel",
+      subtitle: "Empathie cognitive · Ancrage terrain",
+      summary:
+        "Relie les projets abstraits au vécu quotidien des habitants et donne une voix aux angles morts sociaux.",
+      scienceBasis: "Salovey & Mayer (Intelligence émotionnelle) · OCDE Social-Emotional Skills",
+      strengths: ["Empathie cognitive", "Plaidoyer concret", "Écoute active"],
+    },
     radar: {
       questionner: 85,
       decider: 83,
@@ -987,6 +1011,14 @@ export const STUDENT_PROFILES: Record<string, StudentProfile> = {
     promo: "Promo 2026",
     teamName: "Équipe Deûle",
     synthesis: "Noah pense systématiquement à ce que la promo suivante trouvera.",
+    cognitiveProfile: {
+      archetype: "Stratège des communs",
+      subtitle: "Pensée systémique · Neuroplasticité longue",
+      summary:
+        "Projette chaque choix à 10 ans et bâtit des solutions résilientes qui tiennent au-delà du court terme.",
+      scienceBasis: "Elinor Ostrom (Nobel 2009, Communs) · Carol Dweck (Stanford, Growth Mindset)",
+      strengths: ["Pensée systémique", "Endurance cognitive", "Vision à 10 ans"],
+    },
     radar: {
       questionner: 87,
       decider: 85,
