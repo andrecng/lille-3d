@@ -84,7 +84,7 @@ const STEP_PILOTS: (HumanRoleId | null)[] = [
   "capitaine",
 ];
 
-type StepReview = { kind: "valide" | "revu"; by: string; role: string };
+type StepReview = { kind: "valide" | "revu"; by: string; role: string; note?: string };
 
 function QuestWorkspaceContent() {
   const params = useParams<{ id: string }>();
@@ -104,6 +104,8 @@ function QuestWorkspaceContent() {
   );
 
   const [cap, setCap] = useState<CapId | null>(null);
+  const [customDirection, setCustomDirection] = useState("");
+  const [stepOpinion, setStepOpinion] = useState("");
   const [agentPlan, setAgentPlan] = useState<AgentsResponse | null>(null);
   const [visibleStepsCount, setVisibleStepsCount] = useState<number>(0);
   const [loadingPlan, setLoadingPlan] = useState(false);
@@ -214,12 +216,14 @@ function QuestWorkspaceContent() {
   };
 
   const handleLaunchAgents = async () => {
-    if (!capOption) return;
+    const trimmedDirection = customDirection.trim();
+    if (!capOption && !trimmedDirection) return;
     setLoadingPlan(true);
     setAgentPlan(null);
     setVisibleStepsCount(0);
     setReviews({});
     setReworked({});
+    setStepOpinion("");
     setDecisionResolved(false);
     setResolvedChoice(null);
     setCouncilOpen(false);
@@ -241,13 +245,20 @@ function QuestWorkspaceContent() {
       return;
     }
 
+    const directionText = [
+      capOption ? `${capOption.label} (${capOption.detail})` : "",
+      trimmedDirection ? `Avis de l'équipe : ${trimmedDirection}` : "",
+    ]
+      .filter(Boolean)
+      .join(" — ");
+
     try {
       const res = await fetch("/api/agents", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           questId: quest.id,
-          contexte: `${quest.context}\nCap fixé par l'équipe humaine : ${capOption.label} (${capOption.detail}).`.slice(
+          contexte: `${quest.context}\nDirection fixée : ${directionText}.`.slice(
             0,
             2000
           ),
@@ -277,19 +288,25 @@ function QuestWorkspaceContent() {
     }, 900);
   }, [agentPlan, visibleStepsCount]);
 
-  const handleValidate = useCallback(() => {
-    if (!lastStep || !awaitingValidation) return;
-    const pilot = pilotFor(lastIdx);
-    setReviews((prev) => ({
-      ...prev,
-      [lastStep.id]: {
-        kind: "valide",
-        by: pilot?.studentName ?? "L'équipe",
-        role: pilot?.name ?? "Équipe",
-      },
-    }));
-    advance();
-  }, [lastStep, awaitingValidation, pilotFor, lastIdx, advance]);
+  const handleValidate = useCallback(
+    (note?: string) => {
+      if (!lastStep || !awaitingValidation) return;
+      const pilot = pilotFor(lastIdx);
+      const cleanNote = note?.trim();
+      setReviews((prev) => ({
+        ...prev,
+        [lastStep.id]: {
+          kind: "valide",
+          by: pilot?.studentName ?? "L'équipe",
+          role: pilot?.name ?? "Équipe",
+          note: cleanNote || undefined,
+        },
+      }));
+      setStepOpinion("");
+      advance();
+    },
+    [lastStep, awaitingValidation, pilotFor, lastIdx, advance]
+  );
 
   const handleRework = () => {
     if (!lastStep || !awaitingValidation) return;
@@ -594,55 +611,33 @@ function QuestWorkspaceContent() {
         {/* CENTRE : le carnet de bord — ordres humains, exécution IA, feux verts */}
         <section className="space-y-4 lg:col-span-5">
           <div className="board-card flex flex-col rounded-2xl border-2 !border-[#f5c96b]/45 p-5 shadow-[0_0_40px_rgba(245,201,107,0.08)]">
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-[#315158]/45 pb-4">
-              <div>
-                <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.2em] text-[#f5c96b]">
-                  <Compass className="h-4 w-4" />
-                  <span>Carnet de bord</span>
-                </div>
-                <p className="mt-1 text-xs text-[#8ca8a3]">
-                  Chaque étape : un ordre humain, l&apos;exécution par l&apos;IA,
-                  puis un feu vert humain.
-                </p>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#315158]/45 pb-3">
+              <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.2em] text-[#b0edc4]">
+                <Compass className="h-4 w-4" />
+                <span>Mission en cours</span>
               </div>
-              {planMode && (
+              {planMode === "live" && (
                 <span className="rounded-full border border-[#315158]/60 bg-[#011412] px-2.5 py-0.5 font-mono text-[10px] uppercase text-[#8ca8a3]">
-                  {planMode === "live" ? "Claude API" : "Scénario démo"}
+                  IA en direct
                 </span>
               )}
             </div>
 
-            {/* 1. Le briefing : rien ne bouge tant que les humains n'ont pas fixé le cap */}
+            {/* 1. Le briefing : simple et direct */}
             {!agentPlan && !loadingPlan && (
-              <div className="ody-aurora-surface relative flex flex-1 flex-col justify-between overflow-hidden rounded-2xl p-7 sm:p-8">
+              <div className="ody-aurora-surface relative flex flex-1 flex-col justify-between overflow-hidden rounded-2xl p-6 sm:p-7">
                 <OdysseyAscii
                   mode="organic"
                   palette="ink-on-mint"
                   cellSize={[9, 13]}
-                  className="pointer-events-none absolute inset-0 opacity-16 mix-blend-multiply [mask-image:radial-gradient(ellipse_at_75%_35%,#000_18%,transparent_78%)]"
+                  className="pointer-events-none absolute inset-0 opacity-14 mix-blend-multiply [mask-image:radial-gradient(ellipse_at_75%_35%,#000_18%,transparent_78%)]"
                 />
 
-                <div className="relative z-10 flex items-center justify-between gap-2">
-                  <span className="rounded-full border border-[#011412]/20 bg-[#ecf7f1]/60 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#011412] backdrop-blur-sm">
-                    BRIEFING · AVANT TOUTE ACTION DE L&apos;IA
-                  </span>
-                </div>
-
-                <div className="relative z-10 my-6 space-y-4">
-                  <h2 className="font-display text-2xl font-semibold leading-[1.2] tracking-[-0.03em] text-[#011412] sm:text-[32px]">
-                    C&apos;est{" "}
-                    <span className="ody-pill-highlight">vous</span> qui
-                    pilotez. L&apos;IA attend vos ordres.
+                <div className="relative z-10 space-y-4">
+                  <h2 className="font-display text-2xl font-bold leading-tight tracking-[-0.02em] text-[#011412] sm:text-3xl">
+                    Que voulez-vous faire ?
                   </h2>
-                  <p className="max-w-md text-sm leading-relaxed text-[#011412]/80">
-                    {captain.studentName}, capitaine, fixe le cap de «
-                    {quest.title} ». Ensuite, chaque étape exécutée par
-                    l&apos;IA attend le feu vert d&apos;un élève.
-                  </p>
 
-                  <div className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#011412]/75">
-                    1 · Fixez le cap
-                  </div>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                     {CAP_OPTIONS.map((c) => (
                       <button
@@ -653,7 +648,7 @@ function QuestWorkspaceContent() {
                         className={`rounded-xl border-2 p-3 text-left transition ${
                           cap === c.id
                             ? "border-[#011412] bg-[#011412] text-[#ecf7f1]"
-                            : "border-[#011412]/20 bg-[#ecf7f1]/60 text-[#011412] hover:border-[#011412]/60"
+                            : "border-[#011412]/20 bg-[#ecf7f1]/70 text-[#011412] hover:border-[#011412]/60"
                         }`}
                       >
                         <div className="text-sm font-bold">{c.label}</div>
@@ -667,25 +662,37 @@ function QuestWorkspaceContent() {
                       </button>
                     ))}
                   </div>
+
+                  <div>
+                    <label htmlFor="briefing-custom-direction" className="sr-only">
+                      Ou écrivez votre avis / votre direction
+                    </label>
+                    <input
+                      id="briefing-custom-direction"
+                      type="text"
+                      value={customDirection}
+                      onChange={(e) => setCustomDirection(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && (capOption || customDirection.trim())) {
+                          e.preventDefault();
+                          handleLaunchAgents();
+                        }
+                      }}
+                      placeholder="Ou écrivez votre propre avis / direction pour l’IA…"
+                      className="w-full rounded-xl border border-[#011412]/25 bg-[#ecf7f1]/85 px-4 py-2.5 text-sm text-[#011412] outline-none placeholder:text-[#011412]/55 focus:border-[#011412]"
+                    />
+                  </div>
                 </div>
 
-                <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 border-t border-[#011412]/15 pt-5">
-                  <div className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#011412]/75">
-                    2 · Donnez l&apos;ordre
-                  </div>
+                <div className="relative z-10 mt-5 flex justify-end border-t border-[#011412]/15 pt-4">
                   <button
                     type="button"
                     onClick={handleLaunchAgents}
-                    disabled={!capOption}
-                    className="inline-flex items-center gap-2.5 rounded-full bg-[#011412] px-6 py-3.5 text-sm font-bold text-[#ecf7f1] shadow-[0_14px_30px_rgba(1,20,18,0.28)] transition hover:scale-[1.02] hover:bg-[#082622] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100"
+                    disabled={!capOption && !customDirection.trim()}
+                    className="inline-flex items-center gap-2 rounded-full bg-[#011412] px-6 py-3 text-sm font-bold text-[#ecf7f1] shadow-[0_14px_30px_rgba(1,20,18,0.28)] transition hover:scale-[1.02] hover:bg-[#082622] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100"
                   >
-                    <Compass className="h-4 w-4 text-[#f5c96b]" />
-                    <span>
-                      {capOption
-                        ? "Donner l'ordre à l'équipe IA"
-                        : "Choisissez d'abord un cap"}
-                    </span>
-                    <ArrowRight className="h-4 w-4 text-[#f5c96b]" />
+                    <span>Lancer la mission</span>
+                    <ArrowRight className="h-4 w-4 text-[#b0edc4]" />
                   </button>
                 </div>
               </div>
@@ -780,42 +787,77 @@ function QuestWorkspaceContent() {
                         </p>
                       </div>
 
-                      {/* Le contrôle humain */}
+                      {/* Le contrôle humain : question claire + choix + réponse libre */}
                       {waitingHere && (
-                        <div className="mt-3 rounded-xl border border-[#f5c96b]/70 bg-[#011412]/90 p-3">
-                          <div className="text-sm font-bold text-[#f5c96b]">
-                            L&apos;IA s&apos;arrête. {pilot?.studentName} (
-                            {pilot?.name}), c&apos;est votre feu vert ?
+                        <div className="mt-3 space-y-2.5 rounded-xl border border-[#b0edc4]/40 bg-[#011412]/90 p-3.5">
+                          <div className="text-sm font-bold text-[#b0edc4]">
+                            Que voulez-vous ?
                           </div>
-                          <div className="mt-2.5 flex flex-wrap gap-2">
+                          <div className="flex flex-wrap gap-2">
                             <button
                               type="button"
-                              onClick={handleValidate}
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#f5c96b] px-4 py-2 text-sm font-bold text-[#011412] transition hover:bg-[#ffe0a0]"
+                              onClick={() => handleValidate("Continuer sur cette piste")}
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#b0edc4] px-3.5 py-2 text-xs font-bold text-[#011412] transition hover:bg-[#ccf9dc]"
                             >
-                              <Check className="h-4 w-4" />
-                              Valider
-                              <kbd className="ml-1 rounded bg-[#011412]/15 px-1.5 font-mono text-[10px]">
-                                Entrée
-                              </kbd>
+                              <Check className="h-3.5 w-3.5" />
+                              Continuer sur cette piste
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleValidate("Approfondir l'impact terrain")}
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-[#b0edc4]/45 px-3.5 py-2 text-xs font-semibold text-[#ecf7f1] transition hover:bg-[#b0edc4]/10"
+                            >
+                              Approfondir l&apos;impact terrain
                             </button>
                             <button
                               type="button"
                               onClick={handleRework}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-[#f5c96b]/50 px-4 py-2 text-sm font-semibold text-[#f5c96b] transition hover:bg-[#f5c96b]/10"
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-[#315158] px-3.5 py-2 text-xs font-semibold text-[#adc5bf] transition hover:border-[#f5c96b]/60 hover:text-[#f5c96b]"
                             >
-                              <RotateCcw className="h-4 w-4" />
-                              Exiger une autre piste
+                              <RotateCcw className="h-3.5 w-3.5" />
+                              Tester une autre piste
                             </button>
                           </div>
+                          <form
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              if (!stepOpinion.trim()) return;
+                              handleValidate(stepOpinion);
+                            }}
+                            className="flex items-center gap-2 pt-1"
+                          >
+                            <input
+                              type="text"
+                              value={stepOpinion}
+                              onChange={(e) => setStepOpinion(e.target.value)}
+                              placeholder="Ou donner notre avis / consigne…"
+                              className="min-w-0 flex-1 rounded-lg border border-[#315158] bg-[#051d1a] px-3 py-2 text-xs text-[#ecf7f1] outline-none placeholder:text-[#8ca8a3] focus:border-[#b0edc4]"
+                            />
+                            <button
+                              type="submit"
+                              disabled={!stepOpinion.trim()}
+                              className="shrink-0 rounded-lg bg-[#ecf7f1]/12 px-3 py-2 text-xs font-semibold text-[#ecf7f1] transition hover:bg-[#b0edc4] hover:text-[#011412] disabled:opacity-40"
+                            >
+                              Envoyer
+                            </button>
+                          </form>
                         </div>
                       )}
 
                       {review?.kind === "valide" && (
-                        <div className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-[#f5c96b]">
-                          <Check className="h-4 w-4" />
-                          Validé par {review.by} · {review.role}
-                          {version ? ` (après ${version - 1} refus)` : ""}
+                        <div className="mt-3 space-y-1 text-xs">
+                          <div className="inline-flex items-center gap-1.5 font-semibold text-[#b0edc4]">
+                            <Check className="h-3.5 w-3.5" />
+                            <span>
+                              Validé par {review.by}
+                              {version ? ` (après ${version - 1} ajustement)` : ""}
+                            </span>
+                          </div>
+                          {review.note && (
+                            <p className="text-[#adc5bf]">
+                              Notre avis : &laquo; {review.note} &raquo;
+                            </p>
+                          )}
                         </div>
                       )}
 
@@ -914,80 +956,55 @@ function QuestWorkspaceContent() {
           )}
         </section>
 
-        {/* DROITE : l'exécution — l'équipe IA, aux ordres des élèves */}
+        {/* DROITE : Équipe IA — vue ultra-simplifiée */}
         <aside className="space-y-4 lg:col-span-3">
           <QuestLearning questId={quest.id} />
           <div className="board-card rounded-2xl p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.2em] text-[#8ca8a3]">
-                <Bot className="h-4 w-4" />
-                <span>Exécution · IA</span>
-              </div>
-              <span className="rounded-full border border-[#315158]/60 bg-[#011412]/70 px-2 py-0.5 font-mono text-[10px] uppercase text-[#8ca8a3]">
-                Aux ordres
-              </span>
+            <div className="mb-3 flex items-center gap-2 font-mono text-xs uppercase tracking-[0.2em] text-[#8ca8a3]">
+              <Bot className="h-4 w-4 text-[#b0edc4]" />
+              <span>Équipe IA</span>
             </div>
-            <p className="mb-4 text-xs leading-relaxed text-[#8ca8a3]">
-              Les agents cherchent, calculent, dessinent et rédigent. Ils ne
-              fixent pas le cap, ne valident rien et ne tranchent jamais.
-            </p>
 
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               {AI_AGENTS.map((agent) => {
                 const status = agentStatuses[agent.role];
-                const asciiCfg = AGENT_ASCII_CONFIG[agent.role];
                 return (
                   <div
                     key={agent.role}
-                    className={`flex items-center gap-3 rounded-xl border p-2.5 transition ${
+                    className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs transition ${
                       status === "working"
                         ? "border-[#78e4e0]/60 bg-[#78e4e0]/8"
-                        : "border-[#315158]/55 bg-[#011412]/75"
+                        : status === "waiting"
+                        ? "border-[#b0edc4]/50 bg-[#b0edc4]/8"
+                        : "border-[#315158]/45 bg-[#011412]/65"
                     }`}
                   >
-                    <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-[#315158]/80">
-                      <OdysseyAscii
-                        mode={asciiCfg.mode}
-                        palette={asciiCfg.palette}
-                        cellSize={[6, 9]}
-                        speed={status === "working" ? 1.1 : 0.35}
-                        className="absolute inset-0 h-full w-full"
-                      />
+                    <div className="flex min-w-0 items-center gap-2">
                       <span
-                        className="relative z-10 flex h-full w-full items-end justify-end p-0.5 font-mono text-[9px] font-bold"
-                        style={{ color: agent.accent }}
-                      >
-                        <span className="rounded bg-[#011412]/80 px-0.5">
-                          {agent.avatarInitials}
-                        </span>
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: agent.accent }}
+                      />
+                      <span className="truncate font-medium text-[#ecf7f1]">
+                        {agent.role}
                       </span>
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-sm font-semibold text-[#ecf7f1]/90">
-                        {agent.role}
-                      </div>
-                      <div className="font-mono text-[10px]">
-                        {status === "working" && (
-                          <span className="inline-flex items-center gap-1 text-[#78e4e0]">
-                            <Loader2 className="h-3 w-3 animate-spin" />
-                            exécute…
-                          </span>
-                        )}
-                        {status === "waiting" && (
-                          <span className="text-[#f5c96b]">
-                            attend votre feu vert
-                          </span>
-                        )}
-                        {status === "done" && (
-                          <span className="text-[#8ca8a3]">livré</span>
-                        )}
-                        {status === "idle" && (
-                          <span className="text-[#8ca8a3]/65">
-                            attend un ordre
-                          </span>
-                        )}
-                      </div>
-                    </div>
+                    <span className="shrink-0 font-mono text-[10px]">
+                      {status === "working" && (
+                        <span className="inline-flex items-center gap-1 text-[#78e4e0]">
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                          en cours
+                        </span>
+                      )}
+                      {status === "waiting" && (
+                        <span className="text-[#b0edc4]">votre choix</span>
+                      )}
+                      {status === "done" && (
+                        <span className="text-[#8ca8a3]">ok</span>
+                      )}
+                      {status === "idle" && (
+                        <span className="text-[#8ca8a3]/55">prêt</span>
+                      )}
+                    </span>
                   </div>
                 );
               })}
