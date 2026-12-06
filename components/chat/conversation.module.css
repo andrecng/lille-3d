@@ -610,14 +610,25 @@
 .inputSizer > textarea {
   min-width: 0;
   resize: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   background: transparent;
   color: var(--conv-ink);
   outline: none;
 }
 
+.inputSizer > textarea::-webkit-scrollbar {
+  display: none;
+}
+
 .inputSizer > textarea::placeholder {
   color: var(--conv-muted);
   opacity: 0.9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .primary {
