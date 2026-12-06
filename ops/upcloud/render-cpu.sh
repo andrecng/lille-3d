@@ -21,10 +21,14 @@ echo "== $CORES cœurs, $WORKERS Chrome en parallèle, ${W}x${H} @ ${FPS} i/s"
 # Plusieurs serveurs créés d'un coup (hostname terminé par -1, -2, …) : PER_SHOT=2 → le serveur n rend la tranche
 # ((n-1) % 2) du plan n° ((n-1) / 2). 12 serveurs = 6 plans × 2 tranches.
 N="$(hostname | grep -oE '[0-9]+$' || true)"
-if [ -n "${PER_SHOT:-}" ] && [ -n "$N" ] && [ -z "${SHOTS:-}" ]; then
-  IDX=$(( N - 1 ))
-  SHOTS="$(node -e "const s=JSON.parse(require('fs').readFileSync('tools/film-shots.json')).shots; console.log(s[Math.floor($IDX/$PER_SHOT)]?.id||'')")"
-  SEGMENT="$(( IDX % PER_SHOT ))/$PER_SHOT"
+# SPLITS="2,1,2,2,1,2" : nombre de serveurs par plan (dans l'ordre de film-shots.json) ; sinon PER_SHOT pour tous.
+if { [ -n "${PER_SHOT:-}" ] || [ -n "${SPLITS:-}" ]; } && [ -n "$N" ] && [ -z "${SHOTS:-}" ]; then
+  IDX=$(( 10#$N - 1 ))
+  read -r SHOTS SEGMENT <<<"$(node -e "
+    const s=JSON.parse(require('fs').readFileSync('tools/film-shots.json')).shots;
+    const sp=(process.env.SPLITS||'').split(',').filter(Boolean).map(Number);
+    const tasks=[]; s.forEach((x,i)=>{const m=sp[i]||Number(process.env.PER_SHOT)||1; for(let k=0;k<m;k++) tasks.push(x.id+' '+k+'/'+m);});
+    console.log(tasks[$IDX]||'');")"
   [ -n "$SHOTS" ] || { echo "rien à rendre pour le serveur $N"; exit 0; }
   echo "== serveur $N : $SHOTS, tranche $SEGMENT"
 fi
