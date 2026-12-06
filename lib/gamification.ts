@@ -242,7 +242,7 @@ const DEMO_PEERS: { id: string; name: string; teamName: string; xp: number }[] =
 ];
 
 const ROLE_LABELS: Record<string, string> = {
-  ines: "Capitaine",
+  maelle: "Capitaine",
   leo: "Sceptique",
   samira: "Voix des habitants",
   noah: "Gardien du futur",
@@ -256,7 +256,7 @@ const ROLE_LABELS: Record<string, string> = {
 
 /** Sur quelles quêtes chacun travaille actuellement (et avec quel rôle). */
 const WORKING_ON: Record<string, { questId: string; role: string }[]> = {
-  ines: [
+  maelle: [
     { questId: "friche-fives", role: "Capitaine" },
     { questId: "foret-replanter", role: "Voix des habitants" },
     { questId: "serre-mars", role: "Capitaine" },
@@ -290,7 +290,7 @@ const WORKING_ON: Record<string, { questId: string; role: string }[]> = {
   mehdi: [{ questId: "proteger-delta", role: "Sceptique" }],
 };
 
-const ONLINE = new Set(["ines", "leo", "noah", "lina", "camille", "tom"]);
+const ONLINE = new Set(["maelle", "leo", "noah", "lina", "camille", "tom"]);
 
 const weeklyFor = (name: string) => 40 + ((name.length * 37 + name.charCodeAt(0)) % 130);
 

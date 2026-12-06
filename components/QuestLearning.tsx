@@ -3,6 +3,22 @@ import { Compass } from "lucide-react";
 type Learning = { skills: string[]; activity: string };
 
 const learningByQuestId: Record<string, Learning> = {
+  "diagngrow-competences-invisibles": {
+    skills: ["Se connaître", "Valoriser ses compétences", "S'orienter"],
+    activity: "Faire l'inventaire de ce que la classe sait faire hors des notes, puis s'en servir pour choisir stages et orientation.",
+  },
+  "diagngrow-savoir-faire-wazemmes": {
+    skills: ["Interroger", "Évaluer l'immatériel", "Argumenter"],
+    activity: "Interviewer trois artisans, repérer ce qui fait la valeur de leur activité et proposer comment la protéger.",
+  },
+  "diagngrow-invention-robotique": {
+    skills: ["Évaluer une invention", "Comparer des options", "Décider en équipe"],
+    activity: "Estimer le capteur du club, peser brevet, licence libre ou cession, puis trancher au Conseil.",
+  },
+  "diagngrow-appli-eleves": {
+    skills: ["Estimer un logiciel", "Négocier", "Défendre un projet"],
+    activity: "Chiffrer l'appli des élèves et négocier avec la mairie les conditions de sa reprise.",
+  },
   "deule-baignable": {
     skills: ["Vérifier des données", "Argumenter", "Concilier des besoins"],
     activity: "Comparer les relevés après la pluie, défendre un accès pour les habitants et décider quand la baignade pourra ouvrir.",

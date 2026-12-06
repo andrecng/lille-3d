@@ -53,7 +53,7 @@ try {
   await council.getByLabel("Ajouter un message").fill(liveText);
   await council.getByRole("button", { name: "Ajouter", exact: true }).click();
   const message = council.getByRole("listitem").filter({ hasText: liveText });
-  assert.match(await message.innerText(), /Noah.*Option B.*En réponse à Inès/s);
+  assert.match(await message.innerText(), /Noah.*Option B.*En réponse à Maëlle/s);
   await message.getByRole("button", { name: "Bon argument (0)" }).click();
   assert.equal(await message.getByRole("button", { name: "Bon argument (1)" }).getAttribute("aria-pressed"), "true");
   const synthesis = council.getByRole("region", { name: "Synthèse du Conseil" });
@@ -67,7 +67,7 @@ try {
   await page.getByText(/la biodiversité aquatique de la Deûle a triplé/).waitFor();
   console.log("OK Conseil, réponse, réactions, synthèse et conséquence.");
 
-  await page.getByRole("link", { name: /Profil d[’']Inès/ }).click();
+  await page.getByRole("link", { name: /Profil d[’']Maëlle/ }).click();
   const profile = page.getByRole("region", { name: "Ses échanges" });
   await profile.getByText("Après un argument de Samira").waitFor();
   await profile.getByRole("link", { name: "Léo" }).waitFor();

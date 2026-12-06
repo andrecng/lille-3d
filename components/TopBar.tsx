@@ -207,12 +207,15 @@ export function TopBar({ backHref, backLabel, onToggleChat, centerSlot }: TopBar
         {/* Minimal right navigation */}
         <nav className="flex items-center gap-2 sm:gap-4">
           <QuestFeed />
-          <Link
-            href="/partenaires"
-            className="text-[13px] font-medium text-[#8ca8a3] transition-colors hover:text-[#ecf7f1]"
-          >
-            {currentUser.canCreateQuests ? "Créer une quête" : "Partenaires"}
-          </Link>
+          {/* L'espace partenaires ne se voit qu'avec un profil partenaire (mairie, asso, entreprise…) */}
+          {currentUser.accountType !== "eleve" && (
+            <Link
+              href="/partenaires"
+              className="text-[13px] font-medium text-[#8ca8a3] transition-colors hover:text-[#ecf7f1]"
+            >
+              {currentUser.canCreateQuests ? "Espace partenaire" : "Partenaires"}
+            </Link>
+          )}
 
           {currentUser.studentSlug && (
             <Link

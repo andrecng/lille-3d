@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -111,7 +111,6 @@ export default function WorldPage() {
   const [chatOpen, setChatOpen] = useState(false);
   const [hubOpen, setHubOpen] = useState(false);
   const [hubTab, setHubTab] = useState<HubTab>("parcours");
-  const wheelLockRef = useRef<number>(0);
 
   const isLille3D = scale === "QUARTIER";
   const isPaysMap = scale === "PAYS";
@@ -160,24 +159,7 @@ export default function WorldPage() {
   }, []);
 
   // Mouse wheel zooms through the 4 scales when on 3D globe (on MapLibre, let native map zoom work naturally)
-  const handleWheel = useCallback(
-    (e: React.WheelEvent<HTMLDivElement>) => {
-      if (isLocalMap) return;
-      const now = Date.now();
-      if (now - wheelLockRef.current < 480) return;
-      if (Math.abs(e.deltaY) < 18) return;
 
-      const idx = SCALE_ORDER.indexOf(scale);
-      if (e.deltaY > 0 && idx < SCALE_ORDER.length - 1) {
-        wheelLockRef.current = now;
-        handleScaleChange(SCALE_ORDER[idx + 1]);
-      } else if (e.deltaY < 0 && idx > 0) {
-        wheelLockRef.current = now;
-        handleScaleChange(SCALE_ORDER[idx - 1]);
-      }
-    },
-    [isLocalMap, scale, handleScaleChange]
-  );
 
   const handleSelectQuest = useCallback((quest: Quest) => {
     setChatOpen(false);
@@ -305,7 +287,6 @@ export default function WorldPage() {
       {/* Main Viewport: Crossfade between Lille 3D / 2.5D MapLibre and 3D Globe */}
       <main
         className="relative flex-1 overflow-hidden"
-        onWheel={handleWheel}
       >
         <AnimatePresence mode="wait">
           {isLille3D ? (

@@ -252,7 +252,7 @@ export default function PartenairesPage() {
       createdByUserId: currentUser.id,
       isUserCreated: true,
       isFictionalDemo: false,
-      team: ["Inès", "Léo", "Maya", "Yanis"],
+      team: ["Maëlle", "Léo", "Maya", "Yanis"],
       teamName: "Promo 2026 · Nouvelle équipe",
       progress: 12,
       context: data.context.trim(),
@@ -320,6 +320,45 @@ export default function PartenairesPage() {
   };
 
   const userMeta = ACCOUNT_TYPE_META[currentUser.accountType];
+
+  // Réservé aux profils partenaires : un élève est invité à changer de profil.
+  if (currentUser.accountType === "eleve") {
+    const partners = DEMO_ACCOUNTS.filter((a) => a.accountType !== "eleve");
+    return (
+      <div className="expedition-grid flex min-h-screen flex-col bg-[#011412]">
+        <TopBar backHref="/" backLabel="Retour à la carte" compact />
+        <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center gap-6 p-6">
+          <div className="board-card rounded-3xl p-8">
+            <div className="font-mono text-xs uppercase tracking-[0.2em] text-[#b0edc4]">Espace partenaires</div>
+            <h1 className="mt-3 font-display text-3xl font-bold text-[#ecf7f1]">
+              Cet espace est réservé aux partenaires.
+            </h1>
+            <p className="mt-3 text-base leading-relaxed text-[#adc5bf]">
+              Mairies, associations, institutions et entreprises y proposent des quêtes et suivent le travail des
+              classes. Tu es connecté·e en tant qu&apos;élève ({currentUser.displayName}) : choisis un profil partenaire
+              pour la démo.
+            </p>
+            <div className="mt-6 grid gap-2.5 sm:grid-cols-2">
+              {partners.map((acc) => (
+                <button
+                  key={acc.id}
+                  type="button"
+                  onClick={() => setCurrentUser(acc)}
+                  className="rounded-2xl border border-[#315158] bg-[#011412]/75 p-4 text-left transition hover:border-[#b0edc4]"
+                >
+                  <div className="text-sm font-bold text-[#ecf7f1]">{acc.organization}</div>
+                  <div className="mt-0.5 text-xs text-[#8ca8a3]">{acc.displayName} · {acc.roleLabel}</div>
+                </button>
+              ))}
+            </div>
+            <Link href="/" className="mt-6 inline-block text-sm font-semibold text-[#b0edc4] hover:underline">
+              ← Retourner à la carte de Lille
+            </Link>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#011412] bg-[radial-gradient(ellipse_at_top,rgba(176,237,196,0.06),transparent_58%)] text-[#ecf7f1]">

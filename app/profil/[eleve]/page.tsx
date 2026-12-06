@@ -3,12 +3,10 @@
 import React, { Suspense, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import {
   ArrowLeftRight,
   Award,
   Compass,
-  Hand,
   MessageSquareQuote,
   Sparkles,
   UserPen,
@@ -22,19 +20,11 @@ import { SCALE_META, SCALE_ORDER, STUDENT_PROFILES } from "@/data/quests";
 import { DEMO_ACCOUNTS, useOdyssey } from "@/lib/odyssey-store";
 import type { StudentProfile } from "@/lib/types";
 
-const PrimitiveObject3D = dynamic(
-  () =>
-    import("@/components/PrimitiveObject3D").then(
-      (mod) => mod.PrimitiveObject3D
-    ),
-  { ssr: false }
-);
-
 function StudentProfileContent() {
   const router = useRouter();
   const params = useParams<{ eleve: string }>();
-  const slug = (params?.eleve || "ines").toLowerCase();
-  const { handmadeObjects, currentUser, setCurrentUser } = useOdyssey();
+  const slug = (params?.eleve || "maelle").toLowerCase();
+  const { currentUser, setCurrentUser } = useOdyssey();
   const [accessOpen, setAccessOpen] = useState(false);
 
   const profile: StudentProfile = useMemo(() => {
@@ -94,7 +84,7 @@ function StudentProfileContent() {
       };
     }
 
-    return base ?? STUDENT_PROFILES.ines;
+    return base ?? STUDENT_PROFILES.maelle;
   }, [slug, currentUser]);
 
   const switcherStudents = useMemo(() => {
@@ -120,20 +110,6 @@ function StudentProfileContent() {
     [profile.slug]
   );
 
-  const allHandmadeObjects = useMemo(() => {
-    const dynamicForStudent = handmadeObjects.filter(
-      (o) =>
-        !o.createdBy || o.createdBy.toLowerCase() === profile.name.toLowerCase()
-    );
-    const merged = [...dynamicForStudent, ...profile.handmadeObjects];
-    const seen = new Set<string>();
-    return merged.filter((item, idx) => {
-      const key = item.id ?? `${item.name}-${idx}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-  }, [handmadeObjects, profile]);
 
   return (
     <div className="expedition-grid flex min-h-screen flex-col bg-[#011412]">
@@ -336,45 +312,6 @@ function StudentProfileContent() {
           </div>
         </section>
 
-        {/* Handmade 3D Objects */}
-        <section className="board-card rounded-3xl p-6">
-          <div className="mb-4 flex items-center justify-between">
-            <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.2em] text-[#b0edc4]">
-              <Hand className="h-4 w-4" />
-              <span>
-                Objets créés avec ses mains ({allHandmadeObjects.length})
-              </span>
-            </div>
-          </div>
-
-          {allHandmadeObjects.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-[#315158] p-6 text-center text-sm text-[#8ca8a3]">
-              Aucun objet 3D ajouté pour le moment. Ouvrez une quête et cliquez
-              sur &laquo; Ajouter avec mes mains &raquo;.
-            </p>
-          ) : (
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              {allHandmadeObjects.map((obj, idx) => (
-                <div
-                  key={obj.id ?? idx}
-                  className="rounded-2xl border border-[#315158]/60 bg-[#011412]/80 p-4"
-                >
-                  <PrimitiveObject3D
-                    object={obj}
-                    planet={obj.questId === "deule-baignable" ? "earth" : "mars"}
-                    heightClass="h-56"
-                  />
-                  <h3 className="mt-3 font-display text-lg font-bold text-[#ecf7f1]">
-                    {obj.name}
-                  </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-[#8ca8a3]">
-                    {obj.description}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
       </main>
 
       <AccessModal

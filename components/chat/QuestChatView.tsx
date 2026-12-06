@@ -182,7 +182,7 @@ export function QuestChatView({
       createdByUserId: isPartner ? currentUser.id : undefined,
       isUserCreated: true,
       isFictionalDemo: !isPartner,
-      team: ["Inès", "Léo", "Samira", "Noah"],
+      team: ["Maëlle", "Léo", "Samira", "Noah"],
       teamName: "Équipe Éclaireurs",
       progress: 12,
       context: proposal.context,

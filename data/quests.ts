@@ -85,7 +85,7 @@ export const HUMAN_ROLES: HumanRole[] = [
     mission: "Garde le cap de la quête et fait émerger un point d’accord au Conseil.",
     color: "mint",
     accentHex: "#b0edc4",
-    studentName: "Inès",
+    studentName: "Maëlle",
   },
   {
     id: "sceptique",
@@ -128,7 +128,7 @@ const CORE_QUESTS: Quest[] = [
     sponsor: "Ville de Lille (porteur fictif · quête fictive pour la démo)",
     sponsorType: "mairie",
     isFictionalDemo: true,
-    team: ["Inès", "Léo", "Samira", "Noah"],
+    team: ["Maëlle", "Léo", "Samira", "Noah"],
     teamName: "Équipe Deûle",
     progress: 72,
     context:
@@ -170,7 +170,7 @@ const CORE_QUESTS: Quest[] = [
     sponsor: "Collectif Fives Demain (porteur fictif · quête fictive pour la démo)",
     sponsorType: "association",
     isFictionalDemo: true,
-    team: ["Inès", "Léo", "Samira", "Noah"],
+    team: ["Maëlle", "Léo", "Samira", "Noah"],
     teamName: "Équipe Forge",
     progress: 54,
     context:
@@ -203,7 +203,7 @@ const CORE_QUESTS: Quest[] = [
     sponsor: "Réseau Écoles Oasis (porteur fictif · quête fictive pour la démo)",
     sponsorType: "association",
     isFictionalDemo: true,
-    team: ["Inès", "Léo", "Samira", "Noah"],
+    team: ["Maëlle", "Léo", "Samira", "Noah"],
     teamName: "Équipe Canopée",
     progress: 61,
     context:
@@ -238,7 +238,7 @@ const CORE_QUESTS: Quest[] = [
     sponsor: "Coopérative Terres Vives (porteur fictif · quête fictive pour la démo)",
     sponsorType: "entreprise",
     isFictionalDemo: true,
-    team: ["Inès", "Léo", "Samira", "Noah"],
+    team: ["Maëlle", "Léo", "Samira", "Noah"],
     teamName: "Équipe Sillon",
     progress: 52,
     context:
@@ -271,7 +271,7 @@ const CORE_QUESTS: Quest[] = [
     sponsor: "Communes en Transition (porteur fictif · quête fictive pour la démo)",
     sponsorType: "mairie",
     isFictionalDemo: true,
-    team: ["Inès", "Léo", "Samira", "Noah"],
+    team: ["Maëlle", "Léo", "Samira", "Noah"],
     teamName: "Équipe Pierres Fraîches",
     progress: 40,
     context:
@@ -306,7 +306,7 @@ const CORE_QUESTS: Quest[] = [
     sponsor: "Alliance Littoraux Vivants (porteur fictif · quête fictive pour la démo)",
     sponsorType: "institution",
     isFictionalDemo: true,
-    team: ["Inès", "Léo", "Samira", "Noah"],
+    team: ["Maëlle", "Léo", "Samira", "Noah"],
     teamName: "Équipe Alizé",
     progress: 38,
     context:
@@ -339,7 +339,7 @@ const CORE_QUESTS: Quest[] = [
     sponsor: "Fondation Forêts Communes (porteur fictif · quête fictive pour la démo)",
     sponsorType: "association",
     isFictionalDemo: true,
-    team: ["Inès", "Léo", "Samira", "Noah"],
+    team: ["Maëlle", "Léo", "Samira", "Noah"],
     teamName: "Équipe Sylve",
     progress: 44,
     context:
@@ -374,7 +374,7 @@ const CORE_QUESTS: Quest[] = [
     sponsor: "Consortium Ares-Éducation (porteur fictif · quête fictive pour la démo)",
     sponsorType: "institution",
     isFictionalDemo: true,
-    team: ["Inès", "Léo", "Samira", "Noah"],
+    team: ["Maëlle", "Léo", "Samira", "Noah"],
     teamName: "Équipe Odyssée",
     progress: 30,
     context:
@@ -692,7 +692,7 @@ export const DEMO_SKETCH_OBJECTS: Sketch3DObject[] = [
     name: "Ponton flottant en bois local",
     description:
       "Plateforme de baignade en chêne local sur flotteurs recyclés, dotée d'une échelle d'accès, de bancs ombragés et d'une balise lumineuse indiquant la qualité de l'eau en direct.",
-    createdBy: "Inès",
+    createdBy: "Maëlle",
     questId: "deule-baignable",
     primitives: [
       // Eau de la Deûle
@@ -836,12 +836,12 @@ export const DEMO_SKETCH_OBJECTS: Sketch3DObject[] = [
 ];
 
 export const STUDENT_PROFILES: Record<string, StudentProfile> = {
-  ines: {
-    slug: "ines",
-    name: "Inès",
+  maelle: {
+    slug: "maelle",
+    name: "Maëlle",
     promo: "Promo 2026",
     teamName: "Équipe Deûle",
-    synthesis: "Inès sait faire converger un groupe divisé.",
+    synthesis: "Maëlle sait faire converger un groupe divisé.",
     radar: {
       questionner: 88,
       decider: 92,

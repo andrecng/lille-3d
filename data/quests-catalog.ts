@@ -9,6 +9,8 @@ interface CatalogSeed {
   lng: number;
   sponsorName: string;
   sponsorType: CreatorAccountType;
+  /** Remplace la mention générique (ex. partenaire du hackathon). */
+  sponsorLabel?: string;
   context: string;
   progress: number;
   teamName: string;
@@ -32,10 +34,10 @@ function buildQuest(seed: CatalogSeed, idx: number): Quest {
     locationLabel: seed.locationLabel,
     planet: seed.planet ?? "earth",
     coordinates: { lat: seed.lat, lng: seed.lng },
-    sponsor: `${seed.sponsorName} (${sponsorSuffix})`,
+    sponsor: `${seed.sponsorName} (${seed.sponsorLabel ?? sponsorSuffix})`,
     sponsorType: seed.sponsorType,
     isFictionalDemo: true,
-    team: ["Inès", "Léo", "Samira", "Noah"],
+    team: ["Maëlle", "Léo", "Samira", "Noah"],
     teamName: seed.teamName,
     progress: seed.progress,
     context: seed.context,
@@ -64,6 +66,66 @@ function buildQuest(seed: CatalogSeed, idx: number): Quest {
 }
 
 const CATALOG_SEEDS: CatalogSeed[] = [
+  // ============================================================================
+  // 0. QUÊTES DIAG N'GROW — partenaire de l'arène « Education of Tomorrow »
+  //    (évaluation des actifs immatériels : savoir-faire, marques, inventions, logiciels)
+  // ============================================================================
+  {
+    id: "diagngrow-competences-invisibles",
+    title: "Révéler les compétences invisibles de ta classe",
+    scale: "QUARTIER",
+    locationLabel: "Lille · EuraTechnologies (Diag n'Grow)",
+    lat: 50.6332,
+    lng: 3.0212,
+    sponsorName: "Diag n'Grow",
+    sponsorType: "entreprise",
+    sponsorLabel: "Partenaire Education of Tomorrow · VCA II",
+    teamName: "Équipe Boussole",
+    progress: 22,
+    context: "Ce que sait faire une classe ne figure sur aucun bulletin : langues parlées à la maison, savoir-faire appris au club, réseaux de quartier. Avec la méthode de Diag n'Grow pour évaluer l'immatériel, les élèves font l'inventaire de ces compétences cachées, décident lesquelles mettre en avant et s'en servent pour choisir leurs prochains stages et leur orientation.",
+  },
+  {
+    id: "diagngrow-savoir-faire-wazemmes",
+    title: "Donner une valeur au savoir-faire des artisans de Wazemmes",
+    scale: "QUARTIER",
+    locationLabel: "Lille · Marché de Wazemmes",
+    lat: 50.6265,
+    lng: 3.0523,
+    sponsorName: "Diag n'Grow",
+    sponsorType: "entreprise",
+    sponsorLabel: "Partenaire Education of Tomorrow · VCA II",
+    teamName: "Équipe Établi",
+    progress: 9,
+    context: "Une recette, un tour de main, un nom connu dans tout le quartier : c'est souvent ce qui fait vivre un commerce, mais personne ne sait l'estimer. Les élèves interrogent trois artisans du marché, repèrent avec Diag n'Grow ce qui a de la valeur dans leur activité et les aident à le protéger avant une reprise ou une transmission.",
+  },
+  {
+    id: "diagngrow-invention-robotique",
+    title: "Protéger l'invention du club de robotique du lycée",
+    scale: "QUARTIER",
+    locationLabel: "Lille · Fives (Lycée & Fives Cail)",
+    lat: 50.6319,
+    lng: 3.0896,
+    sponsorName: "Diag n'Grow",
+    sponsorType: "entreprise",
+    sponsorLabel: "Partenaire Education of Tomorrow · VCA II",
+    teamName: "Équipe Prototype",
+    progress: 37,
+    context: "Le club de robotique a conçu un capteur qui détecte les fuites d'eau dans les vieux bâtiments. Faut-il le breveter, le publier en libre ou le céder à une entreprise locale ? Les élèves évaluent l'invention avec Diag n'Grow, pèsent chaque option et décident ensemble au Conseil.",
+  },
+  {
+    id: "diagngrow-appli-eleves",
+    title: "Estimer l'appli créée par des élèves avant de la confier à la ville",
+    scale: "QUARTIER",
+    locationLabel: "Lille · Bois-Blancs",
+    lat: 50.6352,
+    lng: 3.0262,
+    sponsorName: "Diag n'Grow",
+    sponsorType: "entreprise",
+    sponsorLabel: "Partenaire Education of Tomorrow · VCA II",
+    teamName: "Équipe Code Commun",
+    progress: 51,
+    context: "Une promo précédente a codé une appli de signalement des trottoirs abîmés. La mairie veut la reprendre. Combien vaut ce logiciel, qui en reste propriétaire, et qu'est-ce que les élèves demandent en retour ? Les élèves en estiment la valeur avec Diag n'Grow, puis négocient les conditions de la reprise.",
+  },
   {
     id: "lille-theatre-parcours-sans-marche",
     title: "Tracer un parcours sans marche jusqu’au théâtre",

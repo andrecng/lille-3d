@@ -1,5 +1,20 @@
 [
   {
+    "id": "diagngrow-proposee",
+    "type": "proposed",
+    "className": "Diag n'Grow",
+    "school": "Partenaire · EuraTechnologies",
+    "questId": "diagngrow-competences-invisibles",
+    "time": "À l'instant",
+    "text": "Nouvelle quête : votre classe sait faire bien plus que ce que disent les bulletins. On vous aide à le mesurer, pour mieux choisir vos stages et votre orientation.",
+    "reactions": {
+      "idea": 21,
+      "unsure": 2,
+      "changed": 0
+    },
+    "replies": 6
+  },
+  {
     "id": "fives-ateliers",
     "type": "completed",
     "className": "3e B",
@@ -13,6 +28,21 @@
       "changed": 3
     },
     "replies": 4
+  },
+  {
+    "id": "diagngrow-robotique-aide",
+    "type": "help",
+    "className": "1re STI2D",
+    "school": "Lycée des Ateliers",
+    "questId": "diagngrow-invention-robotique",
+    "time": "Ce matin",
+    "text": "On hésite entre breveter notre capteur ou le publier en libre. Une classe qui a déjà négocié avec une entreprise peut venir au Conseil jeudi ?",
+    "reactions": {
+      "idea": 9,
+      "unsure": 4,
+      "changed": 1
+    },
+    "replies": 5
   },
   {
     "id": "chaleur-thermometres",

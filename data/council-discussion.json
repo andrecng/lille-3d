@@ -2,7 +2,7 @@
   "discussion": [
     {
       "id": "m1",
-      "student": "ines",
+      "student": "maelle",
       "option": "A",
       "text": "Je partirais sur les trois petits bassins. Si tout se passe au centre, on perd déjà une partie des gens.",
       "reactions": {
@@ -20,7 +20,7 @@
       "reactions": {
         "idea": [
           "noah",
-          "ines"
+          "maelle"
         ]
       }
     },
@@ -32,7 +32,7 @@
       "text": "Chez moi, prendre deux bus pour aller à la piscine, ça suffit à renoncer. Si on attend, est-ce qu’on peut garder au moins les trois accès gratuits dans le projet ?",
       "reactions": {
         "idea": [
-          "ines",
+          "maelle",
           "noah",
           "leo"
         ]
@@ -51,7 +51,7 @@
     },
     {
       "id": "m5",
-      "student": "ines",
+      "student": "maelle",
       "option": "A",
       "replyTo": "m2",
       "text": "OK, je n’avais pas pensé à l’après-orage. Si on choisit A, il faut savoir qui ferme les bassins quand les mesures sont mauvaises.",
@@ -70,7 +70,7 @@
       "text": "Même avec des capteurs, il faut quelqu’un pour les entretenir. Je préfère qu’on règle ça avant de promettre une date d’ouverture.",
       "reactions": {
         "idea": [
-          "ines"
+          "maelle"
         ]
       }
     },
@@ -83,16 +83,16 @@
       "reactions": {
         "idea": [
           "noah",
-          "ines"
+          "maelle"
         ],
         "changed": [
-          "ines"
+          "maelle"
         ]
       }
     },
     {
       "id": "m8",
-      "student": "ines",
+      "student": "maelle",
       "option": "B",
       "replyTo": "m7",
       "text": "J’ai changé d’avis. Je voulais ouvrir vite, mais je préfère qu’on publie les résultats d’abord. Et je garde ta condition sur la gratuité.",

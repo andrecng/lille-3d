@@ -805,7 +805,7 @@ const CHAT_KEY = "odyssee_friends_chat_v1";
 const GROUP_ID = "__team__";
 
 const REPLIES: Record<string, string[]> = {
-  ines: ["Bien vu ! On en parle au prochain Conseil ?", "Je prends le rôle de Capitaine, vous me suivez ?"],
+  maelle: ["Bien vu ! On en parle au prochain Conseil ?", "Je prends le rôle de Capitaine, vous me suivez ?"],
   leo: ["Attends, a-t-on vérifié les chiffres ? 🧐", "Je joue le sceptique : quel est le risque ?"],
   samira: ["Et pour les habitants, ça change quoi concrètement ?", "J'ai discuté avec des voisins, ils sont partants !"],
   noah: ["Pensez à la promo suivante : elle héritera de ça.", "Bonne idée, on la grave dans les traces ?"],
@@ -814,7 +814,7 @@ const REPLIES: Record<string, string[]> = {
 };
 const DEFAULT_REPLIES = ["👍", "Bonne idée !", "On en parle bientôt ?"];
 const OPENING_THREADS: Record<string, [string, string, string]> = {
-  ines: ["J’ai une idée pour le Conseil : on se met d’accord sur le vrai problème avant de parler des options.", "Oui, je note les questions qu’on se pose encore.", "Parfait. Garde aussi la question qui fâche, elle va nous servir."],
+  maelle: ["J’ai une idée pour le Conseil : on se met d’accord sur le vrai problème avant de parler des options.", "Oui, je note les questions qu’on se pose encore.", "Parfait. Garde aussi la question qui fâche, elle va nous servir."],
   leo: ["J’ai relu le dossier de la Deûle. Les mesures après la pluie ne racontent pas la même chose.", "Tu peux me montrer la série quand on arrive au quai ?", "Oui, on regarde ensemble les deux derniers relevés."],
   samira: ["J’ai parlé à deux familles du quartier. Elles voudraient pouvoir venir à pied.", "On devrait leur montrer les trois emplacements.", "Je prépare une petite carte pour qu’on leur demande ce qui manque."],
   noah: ["Pour la promo suivante, on garde juste la décision ou aussi les arguments ?", "Les arguments, surtout celui qui nous a fait hésiter.", "D’accord, je le mets à côté du carnet de mesures."],

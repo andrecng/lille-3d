@@ -30,7 +30,7 @@
       "lon": 3.0512,
       "snap": "water",
       "problem": "La Deûle traverse Lille, mais personne ne peut s'y baigner : orages, péniches et vieux sédiments industriels.",
-      "team": ["Inès", "Léo", "Samira", "Noah"],
+      "team": ["Maëlle", "Léo", "Samira", "Noah"],
       "playable": true,
       "scenario": {
         "steps": [

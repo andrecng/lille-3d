@@ -326,7 +326,8 @@ canvas.addEventListener("dblclick", () => {
 canvas.addEventListener(
   "wheel",
   (e) => {
-    if (mapModalOpen) return;
+    // Inside the app, the wheel does nothing (it confused people): the camera distance stays fixed.
+    if (mapModalOpen || EMBED) return;
     camState.dist = THREE.MathUtils.clamp(camState.dist + e.deltaY * 0.008, 3.2, 26);
   },
   { passive: true }

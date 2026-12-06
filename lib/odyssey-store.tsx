@@ -74,15 +74,15 @@ export const ACCOUNT_TYPE_META: Record<
 
 export const DEMO_ACCOUNTS: UserSession[] = [
   {
-    id: "user-eleve-ines",
+    id: "user-eleve-maelle",
     accountType: "eleve",
-    displayName: "Inès",
+    displayName: "Maëlle",
     organization: "Promo 2026 · Équipe Deûle",
     roleLabel: "Élève · Capitaine",
-    email: "ines@ecole-odyssee.fr",
+    email: "maelle@ecole-odyssee.fr",
     verified: true,
     canCreateQuests: false,
-    studentSlug: "ines",
+    studentSlug: "maelle",
   },
   {
     id: "user-eleve-leo",
@@ -116,6 +116,15 @@ export const DEMO_ACCOUNTS: UserSession[] = [
     verified: true,
     canCreateQuests: false,
     studentSlug: "noah",
+  },
+  {
+    id: "user-diagngrow",
+    accountType: "entreprise",
+    displayName: "Équipe Diag n'Grow",
+    organization: "Diag n'Grow",
+    roleLabel: "Évaluation des actifs immatériels · EuraTechnologies",
+    verified: true,
+    canCreateQuests: true,
   },
   {
     id: "user-mairie-lille",
@@ -294,7 +303,7 @@ interface OdysseyContextValue extends OdysseyState {
   resetDemoState: () => void;
 }
 
-const STORAGE_KEY = "odyssee_world_state_v3";
+const STORAGE_KEY = "odyssee_world_state_v4";
 
 const DEFAULT_STATE: OdysseyState = {
   quests: QUESTS,
