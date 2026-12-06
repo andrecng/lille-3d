@@ -4,8 +4,8 @@ type Learning = { skills: string[]; activity: string };
 
 const learningByQuestId: Record<string, Learning> = {
   "diagngrow-grandplace-patrimoine-immateriel": {
-    skills: ["Auditer l'immatériel", "Valoriser un savoir-faire", "Défendre le commerce local"],
-    activity: "Mesurer la valeur cachée (savoir-faire, réputation, fidélité) de 5 commerces historiques de la Grand'Place avec Diag n'Grow pour préparer leur transmission.",
+    skills: ["Scorer la maturité PI", "Croiser les 4 méthodes OCDE", "Arbitrer capital & levée de fonds"],
+    activity: "Auditer logiciel, brevet et données d'une startup lilloise avec Diag n'Grow, comparer les méthodes coûts/marché/redevances/surprofits et trancher la stratégie d'apport au capital.",
   },
   "diagngrow-competences-invisibles": {
     skills: ["Se connaître", "Valoriser ses compétences", "S'orienter"],

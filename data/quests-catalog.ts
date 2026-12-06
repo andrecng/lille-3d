@@ -2259,19 +2259,19 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     context: "Économiser 4 millions de m³ d'eau potable chaque été. Arbitrer l'usage prioritaire entre cultures alimentaires, zones humides et golfs touristiques.",
   },
 
-  // 8) Diag n'Grow (Grand'Place) & EDF Hydro & Solaire
+  // 8) Diag n'Grow (Grand'Place / EuraTechnologies) & EDF Hydro & Solaire
   {
     id: "diagngrow-grandplace-patrimoine-immateriel",
-    title: "Évaluer et protéger le savoir-faire immatériel des commerces historiques de la Grand'Place",
+    title: "Scorer et valoriser le capital immatériel d'une startup lilloise avant sa levée de fonds (Diag n'Grow)",
     scale: "QUARTIER",
-    locationLabel: "Lille · Grand'Place & Vieille Bourse",
+    locationLabel: "Lille · Grand'Place & EuraTechnologies",
     lat: 50.6363,
     lng: 3.0638,
     sponsorName: "Diag n'Grow",
     sponsorType: "entreprise",
-    teamName: "Équipe Capital-Vivant",
+    teamName: "Équipe Capital-Immatériel",
     progress: 55,
-    context: "Libraires de la Vieille Bourse, pâtissiers centenaires et artisans de la Grand'Place détiennent un patrimoine immatériel immense — réputation, recettes, clientèle fidèle, savoir-faire rare — qui n'apparaît jamais dans leurs bilans comptables. Avec la méthode Diag n'Grow, les explorateurs auditent 5 commerces emblématiques pour mesurer leur valeur réelle, sécuriser leur transmission et éviter leur rachat par des chaînes standardisées.",
+    context: "Une startup deeptech lilloise (algorithme d'optimisation énergétique, base de données propriétaire et brevet en cours) prépare une levée de fonds de 1,5 M€, mais son bilan comptable n'affiche presque aucun actif tangible. Avec la plateforme SaaS FinTech/LegalTech de Diag n'Grow et les principes OCDE, l'équipe score la maturité et les risques PI de ses actifs (logiciel, données, marque, brevet), croise les 4 méthodes d'évaluation financière (coûts, marché, redevances, surprofits) et tranche : apport du logiciel au capital social, levée sur valorisation globale ou licence IP Box ?",
   },
   {
     id: "ent-edf-dunkerque-stockage-sable",

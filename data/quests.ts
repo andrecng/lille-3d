@@ -589,6 +589,100 @@ export const DEMO_AGENT_RESPONSES: Record<string, AgentsResponse> = {
 };
 
 export function getDemoAgentResponse(questId: string): AgentsResponse {
+  if (questId === "diagngrow-grandplace-patrimoine-immateriel") {
+    return {
+      steps: [
+        {
+          id: "s1",
+          agent: "Chercheur",
+          title: "Cartographie & scoring de maturité PI (grille Diag n'Grow)",
+          summary:
+            "Inventaire complet des actifs incorporels (code source de l'algorithme, base de données propriétaire, dépôt de brevet, marque) et scoring des risques juridiques et techniques selon les principes OCDE.",
+          decision_required: false,
+        },
+        {
+          id: "s2",
+          agent: "Ingénieure",
+          title: "Valorisation croisée selon les 4 méthodes financières OCDE",
+          summary:
+            "Chiffrage multi-méthodes sur la plateforme Diag n'Grow : méthode des coûts (420 k€), comparables de marché (780 k€), redevances/licences (910 k€) et surprofits actualisés (1,15 M€).",
+          decision_required: false,
+        },
+        {
+          id: "s3",
+          agent: "Designer",
+          title: "Tableau de bord investisseurs & audit de confiance",
+          summary:
+            "Synthèse claire du score immatériel, de la matrice risques/maturité et de la fourchette de valorisation défendable face aux fonds d'investissement et aux experts-comptables.",
+          decision_required: false,
+        },
+        {
+          id: "s4",
+          agent: "Juriste",
+          title: "Arbitrage capital social vs levée de fonds vs licence IP Box",
+          summary:
+            "Dilemme stratégique : incorporer le logiciel en apport en nature au capital social pour muscler les fonds propres, négocier la levée de fonds sur la valorisation complète, ou structurer une licence dédiée (IP Box) ?",
+          decision_required: true,
+        },
+        {
+          id: "s5",
+          agent: "Ingénieure",
+          title: "Rapport d'évaluation opposable & feuille de route PI à 12 mois",
+          summary:
+            "Consolidation du rapport Diag n'Grow conforme OCDE, sécurisation des cessions de droits et préparation du data-room pour clôturer la levée de fonds de 1,5 M€.",
+          decision_required: false,
+        },
+      ],
+      decision: {
+        question:
+          "Comment structurer le capital immatériel de la startup avant sa levée de fonds de 1,5 M€ ?",
+        options: [
+          {
+            id: "A",
+            title: "Apport en nature du logiciel au capital social (420 k€ → fonds propres)",
+            description:
+              "Intégrer l'actif au bilan avec un rapport Diag n'Grow pour renforcer immédiatement les fonds propres et rassurer banques et investisseurs.",
+            consequences: {
+              qualiteVie: 12,
+              environnement: 14,
+              budget: 18,
+              inegalites: 8,
+              recit:
+                "Les fonds propres bondissent sans sortie de cash : la startup sécurise un prêt bancaire non-dilutif et conclut sa levée de 1,5 M€ avec 15 % de dilution en moins.",
+            },
+          },
+          {
+            id: "B",
+            title: "Levée sur valorisation globale croisée (redevances + surprofits)",
+            description:
+              "Garder les actifs hors-bilan et défendre une valorisation pré-money de 4,5 M€ appuyée sur le scoring OCDE Diag n'Grow.",
+            consequences: {
+              qualiteVie: 10,
+              environnement: 16,
+              budget: 22,
+              inegalites: 6,
+              recit:
+                "Face aux investisseurs, le scoring objectif et les 4 méthodes OCDE mettent fin aux discussions subjectives : la levée est bouclée en 6 semaines à la valorisation cible.",
+            },
+          },
+          {
+            id: "C",
+            title: "Contrat de licence & régime IP Box (fiscalité innovation à 10 %)",
+            description:
+              "Protéger brevet et logiciel dans une stratégie de licence encadrée pour optimiser la fiscalité R&D et sécuriser les transferts internationaux.",
+            consequences: {
+              qualiteVie: 14,
+              environnement: 18,
+              budget: 15,
+              inegalites: 10,
+              recit:
+                "La propriété intellectuelle est blindée dès l'amorçage : la startup économise 120 k€ d'impôt via l'IP Box et réinvestit directement dans deux postes R&D à Lille.",
+            },
+          },
+        ],
+      },
+    };
+  }
   if (DEMO_AGENT_RESPONSES[questId]) {
     return DEMO_AGENT_RESPONSES[questId];
   }
