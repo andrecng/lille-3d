@@ -7,7 +7,11 @@ permissions:
   contents: read
 jobs:
   flow:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -18,11 +22,25 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - name: Exécuter le GPU logiciel dans le processus Chrome
+      - name: Installer le pilote Vulkan Mesa
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y mesa-vulkan-drivers
+      - name: Configurer le pilote WebGPU de Chrome
         run: |
           cat > /tmp/odyssee-chrome <<'SH'
           #!/usr/bin/env bash
-          exec /usr/bin/google-chrome --in-process-gpu --enable-logging=stderr "$@"
+          args=()
+          for arg in "$@"; do
+            case "$arg" in
+              --use-angle=swiftshader|--enable-unsafe-swiftshader) ;;
+              *) args+=("$arg");;
+            esac
+          done
+          if [[ "$(uname)" == Darwin ]]; then
+            exec '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' "${args[@]}"
+          fi
+          export VK_ICD_FILENAMES="$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)"
+          exec /usr/bin/google-chrome --enable-logging=stderr --enable-features=Vulkan --use-angle=vulkan --disable-vulkan-surface "${args[@]}"
           SH
           chmod +x /tmp/odyssee-chrome
       - name: Tester le parcours sans réseau extérieur
@@ -40,7 +58,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: odyssee-social-flow
+          name: odyssee-social-flow-${{ matrix.os }}
           path: |
             captures/flow/
             /tmp/odyssee-flow.log
