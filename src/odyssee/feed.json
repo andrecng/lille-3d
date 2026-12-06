@@ -1,0 +1,74 @@
+[
+  {
+    "id": "fives-ateliers", "type": "completed", "className": "3e B", "school": "Collège des Fabriques",
+    "questId": "friche-fives", "time": "Ce matin",
+    "text": "On a gardé la grande halle pour les ateliers et libéré une cour pour le quartier. Les maquettes sont exposées à l’entrée : on cherche encore des idées pour l’ombre.",
+    "reactions": { "idea": 13, "unsure": 1, "changed": 3 }, "replies": 4
+  },
+  {
+    "id": "chaleur-thermometres", "type": "help", "className": "4e A", "school": "Collège des Trois-Horloges",
+    "questId": "ilots-chaleur", "time": "Ce matin",
+    "text": "Quelqu’un peut mesurer la température place du Théâtre à 14 h ? On y passe seulement le matin et on voudrait comparer avec le même thermomètre.",
+    "reactions": { "idea": 8, "unsure": 0, "changed": 0 }, "replies": 3
+  },
+  {
+    "id": "velo-changement", "type": "changed", "className": "3e C", "school": "Collège du Pont-aux-Livres",
+    "questId": "velo-college", "time": "Hier", "speaker": "Mina",
+    "text": "Je voulais le trajet le plus court. Quand Jules a montré le carrefour où son frère doit descendre du vélo, j’ai changé d’avis. On teste le détour avec lui lundi.",
+    "reactions": { "idea": 11, "unsure": 1, "changed": 5 }, "replies": 2
+  },
+  {
+    "id": "citadelle-inventaire", "type": "proposed", "className": "5e A", "school": "Collège des Lucioles du Nord",
+    "sponsor": "Laboratoire des Écologies de Quartier", "questId": "vivant-citadelle", "time": "Hier",
+    "text": "Quels endroits attirent les insectes autour de la Citadelle ? Notre classe lance le premier inventaire au printemps. Le labo propose un protocole de quinze minutes par point.",
+    "reactions": { "idea": 9, "unsure": 0, "changed": 0 }, "replies": 3
+  },
+  {
+    "id": "eau-rejets", "type": "help", "className": "3e A", "school": "Collège des Rives-Claires",
+    "questId": "pollution-source", "time": "Hier",
+    "text": "On a des relevés après l’orage, mais aucun relevé par temps sec au port. Qui a un créneau cette semaine pour compléter la série ?",
+    "reactions": { "idea": 7, "unsure": 1, "changed": 0 }, "replies": 4
+  },
+  {
+    "id": "marche-bacs", "type": "completed", "className": "4e C", "school": "Collège des Tisserands d’Argile",
+    "questId": "zero-dechet-wazemmes", "time": "Hier",
+    "text": "Les commerçants ont testé trois bacs de tri à la sortie du marché. Après deux dimanches, on a déplacé le bac le moins utilisé près de l’arrêt de bus.",
+    "reactions": { "idea": 16, "unsure": 2, "changed": 1 }, "replies": 6
+  },
+  {
+    "id": "oasis-mairie", "type": "proposed", "className": "4e B", "school": "Collège du Verger-des-Vents",
+    "sponsor": "Maison municipale des cours fraîches", "questId": "cours-oasis", "time": "Il y a 2 jours",
+    "text": "La mairie nous met au défi de rafraîchir une cour en gardant de la place pour jouer au ballon. On va d’abord relever les coins qui restent en plein soleil à midi.",
+    "reactions": { "idea": 14, "unsure": 2, "changed": 1 }, "replies": 5
+  },
+  {
+    "id": "livraisons-vieux-lille", "type": "changed", "className": "3e A", "school": "Collège des Fenêtres Bleues",
+    "questId": "pietons-vieux-lille", "time": "Il y a 2 jours", "speaker": "Amel",
+    "text": "Je proposais de fermer la rue toute la journée. Après l’échange avec les livreurs, je préfère tester des créneaux le matin et regarder ce que ça change pour les piétons.",
+    "reactions": { "idea": 10, "unsure": 3, "changed": 4 }, "replies": 4
+  },
+  {
+    "id": "memoire-enregistrements", "type": "completed", "className": "3e D", "school": "Collège des Fils de Cuivre",
+    "questId": "memoire-ouvriere", "time": "Il y a 3 jours",
+    "text": "On a installé trois extraits d’entretiens sur le parcours des anciennes filatures. Les familles peuvent aussi proposer des photos à ajouter avec l’accord de leurs proches.",
+    "reactions": { "idea": 19, "unsure": 0, "changed": 2 }, "replies": 7
+  },
+  {
+    "id": "gare-plan-arrosage", "type": "help", "className": "5e B", "school": "Collège des Toits Rouges",
+    "questId": "toit-potager", "time": "Il y a 3 jours",
+    "text": "Notre maquette tient debout, mais le plan d’arrosage implique de monter de l’eau tous les jours. Est-ce qu’une autre classe a déjà testé la récupération de pluie ?",
+    "reactions": { "idea": 6, "unsure": 1, "changed": 0 }, "replies": 2
+  },
+  {
+    "id": "accueil-guide", "type": "proposed", "className": "4e A", "school": "Collège de la Place Ronde",
+    "sponsor": "Association La Boussole Commune", "questId": "bienvenue-lille", "time": "Il y a 4 jours",
+    "text": "L’association nous propose de dessiner un premier trajet d’accueil accessible sans parler français. À nous de choisir les lieux et de vérifier que nos pictogrammes sont compris.",
+    "reactions": { "idea": 12, "unsure": 1, "changed": 0 }, "replies": 5
+  },
+  {
+    "id": "deule-conditions-ouverture", "type": "changed", "className": "3e E", "school": "Collège de la Petite Écluse",
+    "questId": "deule-baignable", "time": "Il y a 4 jours", "speaker": "Jade",
+    "text": "Je pensais qu’il suffisait de dire « l’eau est propre ». Après le Conseil, on veut surtout expliquer quand un bassin ferme et où consulter le dernier relevé.",
+    "reactions": { "idea": 10, "unsure": 0, "changed": 4 }, "replies": 3
+  }
+]

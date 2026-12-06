@@ -11,12 +11,14 @@
   z-index: 30;
   font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--text);
+  font-size: 18px;
 }
-#ody h1, #ody h2 { font-family: "Fraunces", "Iowan Old Style", Georgia, serif; font-weight: 600; margin: 0.3em 0; line-height: 1.15; }
+#ody [hidden] { display: none !important; }
+#ody h1, #ody h2, #ody h3 { font-family: "Fraunces", "Iowan Old Style", Georgia, serif; font-weight: 600; margin: 0.3em 0; line-height: 1.15; }
 #ody h1 { font-size: clamp(26px, 2.6vw, 42px); }
 #ody h2 { font-size: 22px; }
 #ody kbd { font: 600 12px/1 ui-monospace, monospace; padding: 3px 6px; border-radius: 5px; background: rgba(255,255,255,0.12); margin-left: 6px; }
-#ody button { pointer-events: auto; font: 600 17px/1 inherit; color: var(--text); background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); border-radius: 999px; padding: 14px 22px; cursor: pointer; transition: transform .15s, background .15s; }
+#ody button { pointer-events: auto; font: inherit; font-weight: 600; color: var(--text); background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); border-radius: 999px; padding: 14px 22px; cursor: pointer; transition: transform .15s, background .15s; }
 #ody button:hover { background: rgba(255,255,255,0.16); transform: translateY(-1px); }
 #ody .ody-primary { background: var(--gold); color: #1a1408; border-color: var(--gold); }
 #ody .ody-primary:hover { background: #f3d696; }
@@ -34,11 +36,10 @@
 .ody-panel { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 80px 24px 24px; }
 .ody-panel.ody-agents { justify-content: flex-end; align-items: stretch; }
 .ody-panel.ody-council, .ody-panel.ody-consequence, .ody-panel.ody-profile { background: radial-gradient(ellipse at center, rgba(5,10,24,0.35), rgba(5,10,24,0.7)); }
-.ody-card, .ody-side, .ody-council { pointer-events: auto; background: var(--night); border: 1px solid var(--line); border-radius: 26px; backdrop-filter: blur(20px) saturate(1.2); box-shadow: 0 30px 80px rgba(0,0,0,0.35); animation: ody-in .35s cubic-bezier(.2,.9,.3,1); }
+.ody-card, .ody-side, .ody-council-dialog { pointer-events: auto; background: var(--night); border: 1px solid var(--line); border-radius: 26px; backdrop-filter: blur(20px) saturate(1.2); box-shadow: 0 30px 80px rgba(0,0,0,0.35); animation: ody-in .35s cubic-bezier(.2,.9,.3,1); }
 .ody-card { max-width: 620px; padding: 34px 38px; }
 .ody-card.ody-wide { max-width: 760px; text-align: center; }
 .ody-side { width: min(440px, 92vw); padding: 26px; overflow-y: auto; }
-.ody-council { width: min(1180px, 96vw); padding: 30px 34px; }
 @keyframes ody-in { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
 
 .ody-chip { display: inline-block; padding: 6px 12px; border-radius: 999px; font-size: 14px; font-weight: 700; color: var(--c); border: 1px solid var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
@@ -52,30 +53,56 @@
 
 .ody-plan { list-style: none; padding: 0; margin: 16px 0 0; display: flex; flex-direction: column; gap: 10px; }
 .ody-plan li { padding: 14px 16px; border-radius: 16px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); display: flex; flex-direction: column; gap: 4px; animation: ody-in .4s ease; }
-.ody-plan li b { font-size: 12px; color: var(--gold); text-transform: uppercase; letter-spacing: .08em; }
-.ody-plan li strong { font-size: 17px; }
-.ody-plan li span { font-size: 14px; color: var(--muted); line-height: 1.4; }
+.ody-plan li b { font-size: 18px; color: var(--gold); text-transform: uppercase; letter-spacing: .08em; }
+.ody-plan li strong { font-size: 20px; }
+.ody-plan li span { font-size: 18px; color: var(--muted); line-height: 1.4; }
 .ody-plan li.stop { border-color: var(--gold); background: rgba(232,196,120,0.1); }
 .ody-stop { margin-top: 16px; padding: 18px; border-radius: 18px; border: 1px dashed var(--gold); text-align: center; }
 .ody-stop p { font-size: 18px; margin: 0 0 12px; }
 
-.ody-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin: 20px 0; }
-#ody .ody-option { border-radius: 20px; padding: 20px; text-align: left; display: flex; flex-direction: column; gap: 8px; font-weight: 400; line-height: 1.35; }
-.ody-option strong { font-size: 19px; }
-.ody-option > span { font-size: 15px; color: var(--muted); }
-.ody-key { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: #1a1408 !important; font-weight: 800; }
-.ody-effects { display: flex; flex-wrap: wrap; gap: 6px; }
-.ody-effects i { font-style: normal; font-size: 13px; padding: 3px 8px; border-radius: 999px; }
-.ody-effects i.up { background: rgba(127,209,139,0.18); color: #9fe0a9; }
-.ody-effects i.down { background: rgba(232,115,106,0.18); color: #f0a39c; }
-.ody-bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,0.08); overflow: hidden; }
-.ody-bar span { display: block; height: 100%; background: var(--gold); transition: width .5s ease; }
-.ody-count { font-size: 14px; color: var(--gold) !important; font-weight: 700; }
-.ody-council-foot { display: flex; align-items: center; gap: 24px; }
-.ody-qr { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
-.ody-qr img { width: 120px; height: 120px; border-radius: 12px; background: #fff; }
-.ody-feed { flex: 1; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
-.ody-feed b { color: var(--gold); }
+/* Conseil : les pistes à gauche, le fil et son formulaire à droite. */
+.ody-panel.ody-council { padding: 80px 24px 18px; }
+.ody-council-dialog { width: min(1190px, 100%); max-height: 100%; padding: 22px 24px; display: flex; flex-direction: column; }
+.ody-council-header { padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.ody-council-header h1 { margin: 4px 0 0 !important; }
+.ody-council-grid { display: grid; grid-template-columns: minmax(295px, 32%) minmax(0, 1fr); gap: 20px; min-height: 0; padding-top: 16px; }
+.ody-options, .ody-thread-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: #786c55 transparent; }
+.ody-options { display: flex; flex-direction: column; gap: 10px; }
+.ody-option { border: 1px solid rgba(255,255,255,.13); background: rgba(255,255,255,.04); border-radius: 15px; padding: 11px 13px; }
+#ody .ody-option h2 { display: flex; gap: 9px; align-items: flex-start; font-size: 20px; margin: 0 0 6px; }
+.ody-option p { color: var(--muted); line-height: 1.35; margin: 0; }
+.ody-key { flex: 0 0 27px; height: 27px; border-radius: 8px; display: grid; place-items: center; background: var(--gold); color: #1a1408; font: 700 18px/1 system-ui; }
+.ody-conversation { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.ody-thread-scroll { flex: 1 1 355px; padding-right: 7px; }
+.ody-thread { list-style: none; display: grid; gap: 9px; padding: 0; margin: 0; }
+.ody-thread > li { display: grid; grid-template-columns: 35px minmax(0, 1fr); align-items: start; gap: 10px; background: rgba(255,255,255,.055); border: 1px solid rgba(255,255,255,.10); border-radius: 13px; padding: 9px 10px; animation: ody-in .22s ease-out; }
+.ody-thread > .ody-message-reply { margin-left: 22px; border-left: 2px solid color-mix(in srgb, var(--role) 60%, var(--night)); }
+.ody-avatar { display: grid; place-items: center; aspect-ratio: 1; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--role) 55%, transparent); background: color-mix(in srgb, var(--role) 15%, transparent); color: var(--role); font-weight: 700; }
+.ody-message-meta, .ody-message-actions, .ody-compose-meta, .ody-compose-entry, .ody-engage { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ody-role, .ody-cited { border-radius: 6px; padding: 1px 5px; background: rgba(255,255,255,.075); color: var(--role); }
+.ody-cited { color: var(--gold); }
+.ody-message-body p { margin: 4px 0 6px; line-height: 1.35; overflow-wrap: anywhere; white-space: pre-wrap; }
+.ody-reply-quote, .ody-typing, .ody-reply-context { color: var(--muted); }
+.ody-typing { margin: 9px 4px; font-style: italic; min-height: 24px; }
+#ody .ody-message-actions button, #ody .ody-text-button { padding: 3px 7px; border-radius: 8px; line-height: 1.15; }
+#ody .ody-message-actions button[aria-pressed="true"] { background: rgba(232,196,120,.19); border-color: var(--gold); }
+#ody .ody-text-button { background: transparent; border-color: transparent; color: var(--gold); }
+.ody-composer { display: grid; gap: 7px; padding-top: 9px; margin-top: 9px; border-top: 1px solid var(--line); }
+.ody-compose-meta label { color: var(--muted); }
+#ody .ody-compose-meta select, #ody .ody-composer textarea { min-width: 0; color: var(--text); background: #101c34; border: 1px solid var(--line); border-radius: 8px; font: inherit; padding: 4px 8px; }
+#ody .ody-composer textarea { flex: 1 1 220px; resize: vertical; padding: 7px 10px; line-height: 1.3; }
+#ody .ody-composer textarea::placeholder { color: var(--muted); }
+#ody .ody-compose-entry button { align-self: stretch; padding: 8px 14px; border-radius: 10px; }
+.ody-reply-context { margin: 0; }
+.ody-synthesis { margin-top: 10px; border-radius: 13px; border: 1px solid var(--line); padding: 11px; background: rgba(232,196,120,.08); }
+.ody-synthesis .ody-plan { margin: 0; }
+.ody-synthesis .ody-plan > li { padding: 0; background: none; border: 0; animation: none; }
+.ody-synthesis .ody-plan ul { padding-left: 20px; margin: 2px 0 8px; }
+.ody-synthesis .ody-plan ul > li { display: list-item; padding: 1px 0; background: none; border: 0; animation: none; line-height: 1.3; }
+.ody-engage { justify-content: space-between; border-top: 1px solid var(--line); padding-top: 8px; }
+.ody-engage > span { flex: 1 1 180px; }
+#ody .ody-engage button { padding: 10px 14px; }
+#ody :is(button, select, textarea):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 .ody-story { font-size: 22px; line-height: 1.5; }
 .ody-heritage { display: inline-block; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--gold); color: var(--gold); font-weight: 700; }
@@ -98,7 +125,66 @@ body.flying #ody .ody-hint { display: none; }
   .ody-compass { font-size: 13px; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }
   .ody-steps span { padding: 6px 8px; font-size: 12px; }
   .ody-card { padding: 24px; }
-  .ody-council-foot { flex-direction: column; }
+  .ody-panel.ody-council { padding: 64px 8px 8px; }
+  .ody-council-dialog { padding: 12px; }
+  .ody-council-grid { display: flex; flex-direction: column; gap: 10px; }
+  .ody-options { flex: 0 0 auto; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(245px, 78vw); overflow-x: auto; max-height: 135px; }
+  .ody-council-header h1 { font-size: 24px !important; }
+  .ody-conversation { flex: 1 1 auto; }
+  .ody-thread-scroll { flex-basis: 210px; }
+  .ody-thread > .ody-message-reply { margin-left: 8px; }
 }
 
 body.no-hud #ody { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) { #ody *, #ody *::before { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+#ody .ody-feed-toggle { position: absolute; top: 18px; right: 240px; z-index: 1; background: var(--night); border-color: var(--line); backdrop-filter: blur(14px); }
+.ody-feed-dot { display: inline-block; width: 9px; height: 9px; margin-left: 6px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 12px var(--gold); }
+.ody-feed-panel { pointer-events: auto; position: absolute; z-index: 2; top: 16px; right: 16px; bottom: 16px; width: min(525px, calc(100% - 32px)); display: flex; flex-direction: column; background: rgba(9,16,36,.94); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 18px 65px #030816b8; backdrop-filter: blur(20px); animation: ody-in .25s ease-out; }
+.ody-feed-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px; border-bottom: 1px solid var(--line); }
+#ody .ody-feed-header h2 { font-size: 32px; margin: 0; }
+.ody-feed-header p { color: var(--muted); margin: 4px 0 0; }
+#ody .ody-feed-header button { padding: 7px 12px; }
+.ody-feed-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: #786c55 transparent; padding: 12px 14px; }
+.ody-publications { display: grid; gap: 11px; list-style: none; padding: 0; margin: 0; }
+.ody-publication { border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.047); border-radius: 14px; padding: 13px 15px; }
+.ody-publication-own { border-color: var(--gold); background: rgba(232,196,120,.09); animation: ody-publish .5s ease-out; }
+@keyframes ody-publish { from { opacity: .65; transform: translateY(-7px); } to { opacity: 1; transform: none; } }
+.ody-post-meta, .ody-post-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; }
+.ody-post-meta { justify-content: space-between; }
+.ody-post-meta > span, .ody-school, .ody-post-actions > span { color: var(--muted); }
+.ody-school { margin: 1px 0 7px; }
+.ody-post-type { color: var(--gold); margin: 3px 0; }
+#ody .ody-publication h3 { font-size: 24px; margin: 4px 0; }
+.ody-post-text, .ody-publication blockquote { line-height: 1.4; margin: 7px 0; }
+.ody-publication cite { color: var(--muted); }
+#ody .ody-post-actions button, #ody .ody-post-location { padding: 3px 7px; border-radius: 8px; line-height: 1.2; }
+#ody .ody-post-actions button[aria-pressed="true"] { background: rgba(232,196,120,.19); border-color: var(--gold); }
+#ody .ody-post-location { margin-top: 9px; color: var(--gold); padding: 5px 8px; }
+@media (max-width: 1199px) { #ody .ody-feed-toggle { top: auto; bottom: 14px; right: 10px; padding: 9px 13px; } }
+
+.ody-student-profile { width: min(1070px, 100%); max-width: none; max-height: 100%; overflow-y: auto; scrollbar-color: #786c55 transparent; padding: 21px 24px; }
+.ody-profile-header, .ody-profile-identity, .ody-profile-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ody-profile-header { justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+.ody-profile-identity { gap: 13px; }
+.ody-profile-identity .ody-avatar { width: 52px; font-size: 25px; }
+#ody .ody-profile-identity h1 { margin: 0 0 2px; }
+#ody .ody-profile-tabs button { padding: 6px 11px; }
+#ody .ody-profile-tabs button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+.ody-profile-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 32%); gap: 18px; margin-top: 12px; }
+.ody-profile-grid h3 { font-size: 21px; }
+.ody-exchanges h2 { color: var(--gold); font-size: 29px !important; }
+.ody-exchanges p, .ody-profile-aside p { color: var(--muted); line-height: 1.35; margin: 6px 0; }
+.ody-best-arguments, .ody-profile-changes, .ody-profile-partners { margin: 0 0 14px; padding: 0; list-style: none; display: grid; gap: 6px; }
+.ody-best-arguments li, .ody-profile-changes li, .ody-profile-partners li { background: rgba(255,255,255,.048); border: 1px solid rgba(255,255,255,.1); border-radius: 10px; padding: 7px 9px; }
+.ody-best-arguments li { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.ody-best-arguments span { white-space: nowrap; color: var(--gold); }
+.ody-profile-grid blockquote { margin: 0; line-height: 1.35; overflow-wrap: anywhere; }
+.ody-profile-changes span { color: var(--gold); display: block; margin-bottom: 3px; }
+.ody-profile-partners li { display: grid; grid-template-columns: 31px 1fr auto; align-items: center; gap: 8px; }
+.ody-profile-partners li > span:last-child { color: var(--muted); }
+.ody-profile-aside .ody-constellation { width: min(224px, 80%); }
+.ody-student-profile .ody-actions { margin-top: 12px; }
+.ody-sponsor, .ody-team { font-size: 18px; }
+@media (max-width: 700px) { .ody-student-profile { padding: 14px; } .ody-profile-grid { grid-template-columns: 1fr; } }
