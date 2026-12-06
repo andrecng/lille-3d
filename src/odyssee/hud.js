@@ -20,6 +20,16 @@ export function createHud({ data, actions }) {
     </div>
     <div class="ody-steps" id="ody-steps" hidden></div>
     <div class="ody-panel" id="ody-panel" hidden></div>
+    <button class="ody-feed-toggle" id="ody-feed-toggle" type="button" aria-controls="ody-feed-panel" aria-expanded="false">Le Fil <span class="ody-feed-dot" hidden aria-label="Nouvelle publication"></span></button>
+    <aside class="ody-feed-panel" id="ody-feed-panel" aria-labelledby="ody-feed-title" hidden>
+      <header class="ody-feed-header">
+        <div><h2 id="ody-feed-title">Le Fil</h2><p>Les quêtes des classes de la métropole</p></div>
+        <button type="button" data-act="closeFeed" aria-label="Fermer Le Fil">Fermer</button>
+      </header>
+      <div class="ody-feed-scroll" id="ody-feed-scroll">
+        <ol class="ody-publications" id="ody-publications"></ol>
+      </div>
+    </aside>
     <div class="ody-hint" id="ody-hint">Marche vers une lumière pour découvrir une quête · <kbd>P</kbd> vol jusqu'à la Deûle</div>`;
   document.body.appendChild(root);
 
@@ -32,6 +42,69 @@ export function createHud({ data, actions }) {
   const roleFor = (person) => data.roles.find((role) => role.id === person.role);
   let lastPhase;
   let councilState;
+  let displayedPosts;
+  const feedToggle = $("ody-feed-toggle");
+  const feedPanel = $("ody-feed-panel");
+  const postList = $("ody-publications");
+
+  feedToggle.addEventListener("click", () => actions.toggleFeed());
+  feedPanel.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-act]");
+    if (!button) return;
+    if (button.dataset.act === "closeFeed") actions.toggleFeed(false);
+    else if (button.dataset.act === "goTo") actions.goTo(button.dataset.id);
+    else if (button.dataset.act === "postReaction") actions.reactToPost(button.dataset.id, button.dataset.reaction);
+  });
+
+  function publication(post) {
+    const quest = data.quests.find(({ id }) => id === post.questId);
+    const type = {
+      completed: "A terminé une quête",
+      help: "Cherche de l’aide",
+      changed: "A changé d’avis",
+      proposed: "Nouvelle quête proposée par",
+    }[post.type];
+    return `<li class="ody-publication${post.own ? " ody-publication-own" : ""}" data-post="${esc(post.id)}">
+      <div class="ody-post-meta"><strong>${esc(post.className)}</strong><span>${esc(post.time)}</span></div>
+      <p class="ody-school">${esc(post.school)}</p>
+      <p class="ody-post-type">${esc(type)}${post.sponsor ? ` ${esc(post.sponsor)}` : ""}</p>
+      <h3>${esc(quest.title)}</h3>
+      ${post.title ? `<strong>${esc(post.title)}</strong>` : ""}
+      ${post.speaker ? `<blockquote>« ${esc(post.text)} » <cite>— ${esc(post.speaker)}</cite></blockquote>` : `<p class="ody-post-text">${esc(post.text)}</p>`}
+      <div class="ody-post-actions">
+        ${Object.entries(REACTIONS).map(([id, reaction]) => `<button type="button" data-act="postReaction" data-id="${esc(post.id)}" data-reaction="${id}">${reaction.icon} <span></span></button>`).join("")}
+        <span>${post.replies} réponse${post.replies > 1 ? "s" : ""}</span>
+      </div>
+      <button type="button" class="ody-post-location" data-act="goTo" data-id="${esc(quest.id)}" aria-label="Voir dans Lille · ${esc(quest.title)}">Voir dans Lille <span aria-hidden="true">↗</span></button>
+    </li>`;
+  }
+
+  function renderFeed(s) {
+    const wasOpen = !feedPanel.hidden;
+    feedPanel.hidden = !s.feedOpen;
+    feedToggle.setAttribute("aria-expanded", String(s.feedOpen));
+    feedToggle.querySelector(".ody-feed-dot").hidden = !s.freshPost;
+    if (!s.feedOpen) {
+      if (wasOpen && feedPanel.contains(document.activeElement)) feedToggle.focus();
+      return;
+    }
+    if (displayedPosts !== s.posts) {
+      displayedPosts = s.posts;
+      postList.innerHTML = s.posts.map(publication).join("");
+      $("ody-feed-scroll").scrollTop = 0;
+    }
+    const posts = new Map(s.posts.map((post) => [post.id, post]));
+    for (const button of postList.querySelectorAll("[data-act=postReaction]")) {
+      const { id, reaction } = button.dataset;
+      const active = Boolean(s.postReactions.get(id)?.has(reaction));
+      const count = posts.get(id).reactions[reaction] + Number(active);
+      button.querySelector("span").textContent = count;
+      button.setAttribute("aria-pressed", String(active));
+      button.setAttribute("aria-label", `${REACTIONS[reaction].label} (${count})`);
+      button.title = REACTIONS[reaction].label;
+    }
+    if (!wasOpen) feedPanel.querySelector("[data-act=closeFeed]").focus();
+  }
 
   // Les raccourcis de conduite ne doivent pas recevoir les touches du formulaire.
   root.addEventListener("keydown", (event) => {
@@ -279,7 +352,9 @@ export function createHud({ data, actions }) {
   }
 
   return {
+    renderFeed,
     render(s, { done }) {
+      renderFeed(s);
       root.dataset.phase = s.phase;
       const phaseChanged = lastPhase !== s.phase;
       lastPhase = s.phase;
