@@ -17,6 +17,7 @@ import {
 import { AccessModal } from "@/components/AccessModal";
 import { BrandLogo } from "@/components/BrandLogo";
 import { QuestFeed } from "@/components/QuestFeed";
+import { STUDENT_PROFILES } from "@/data/quests";
 import {
   ACCOUNT_TYPE_META,
   DEMO_ACCOUNTS,
@@ -91,21 +92,34 @@ export function TopBar({ backHref, backLabel, onToggleChat, centerSlot }: TopBar
       : "public"
   );
   const [accessOpen, setAccessOpen] = useState(false);
+  const [explorersOpen, setExplorersOpen] = useState(false);
   const menuContainerRef = useRef<HTMLDivElement | null>(null);
+  const explorersContainerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!menuOpen && !explorersOpen) return;
 
     const onMouseDown = (e: MouseEvent) => {
       if (
+        menuOpen &&
         menuContainerRef.current &&
         !menuContainerRef.current.contains(e.target as Node)
       ) {
         setMenuOpen(false);
       }
+      if (
+        explorersOpen &&
+        explorersContainerRef.current &&
+        !explorersContainerRef.current.contains(e.target as Node)
+      ) {
+        setExplorersOpen(false);
+      }
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMenuOpen(false);
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+        setExplorersOpen(false);
+      }
     };
 
     document.addEventListener("mousedown", onMouseDown);
@@ -114,7 +128,7 @@ export function TopBar({ backHref, backLabel, onToggleChat, centerSlot }: TopBar
       document.removeEventListener("mousedown", onMouseDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [menuOpen]);
+  }, [menuOpen, explorersOpen]);
 
   const studentAccounts = useMemo(() => {
     const builtins = DEMO_ACCOUNTS.filter((a) => a.accountType === "eleve");
@@ -165,8 +179,15 @@ export function TopBar({ backHref, backLabel, onToggleChat, centerSlot }: TopBar
   const handleSwitchAccount = (acc: UserSession) => {
     setCurrentUser(acc);
     setMenuOpen(false);
-    if (
-      pathname?.startsWith("/profil/") &&
+    setExplorersOpen(false);
+    if (pathname?.startsWith("/profil/")) {
+      if (acc.accountType === "eleve" && acc.studentSlug) {
+        router.push(`/profil/${acc.studentSlug}`);
+      } else {
+        router.push("/partenaires");
+      }
+    } else if (
+      pathname?.startsWith("/partenaires") &&
       acc.accountType === "eleve" &&
       acc.studentSlug
     ) {
@@ -226,13 +247,64 @@ export function TopBar({ backHref, backLabel, onToggleChat, centerSlot }: TopBar
             </Link>
           )}
 
-          {!onToggleChat && (
+          {!onToggleChat && currentUser.accountType === "eleve" && (
             <Link
               href="/discuter"
               className="inline-flex items-center rounded-full bg-[#b0edc4] px-4 py-1.5 text-sm font-bold text-[#011412] shadow-[0_0_20px_rgba(176,237,196,0.25)] transition hover:bg-[#ccf9dc]"
             >
               Trouver une quête
             </Link>
+          )}
+
+          {currentUser.accountType !== "eleve" && (
+            <div ref={explorersContainerRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setExplorersOpen((prev) => !prev)}
+                aria-expanded={explorersOpen}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#b0edc4] px-4 py-1.5 text-sm font-bold text-[#011412] shadow-[0_0_20px_rgba(176,237,196,0.25)] transition hover:bg-[#ccf9dc]"
+              >
+                <span>Trouver un explorateur</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform duration-150 ${
+                    explorersOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {explorersOpen && (
+                <div className="absolute right-0 mt-2 w-80 overflow-hidden rounded-2xl border border-[#ecf7f1]/12 bg-[#031a17]/96 p-2 text-[#ecf7f1] shadow-[0_20px_55px_rgba(0,0,0,0.75)] backdrop-blur-2xl">
+                  <div className="px-2.5 pt-1.5 pb-2 font-mono text-[10px] uppercase tracking-widest text-[#7f9a95]">
+                    Explorateurs Odyssée · Profils cognitifs
+                  </div>
+                  <div className="space-y-1">
+                    {Object.values(STUDENT_PROFILES).map((student) => (
+                      <Link
+                        key={student.slug}
+                        href={`/profil/${student.slug}`}
+                        onClick={() => setExplorersOpen(false)}
+                        className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 transition hover:bg-[#b0edc4]/12"
+                      >
+                        <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#b0edc4]/35 bg-[#b0edc4]/14 font-display text-sm font-bold text-[#b0edc4]">
+                          {student.name[0]}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-xs font-semibold text-[#ecf7f1]">
+                            {student.name}{" "}
+                            <span className="font-normal text-[#8ca8a3]">
+                              · {student.teamName}
+                            </span>
+                          </div>
+                          <div className="truncate font-mono text-[10.5px] text-[#b0edc4]">
+                            {student.cognitiveProfile?.archetype ?? student.synthesis}
+                          </div>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
           )}
 
           {/* Classic account dropdown */}
@@ -304,7 +376,7 @@ export function TopBar({ backHref, backLabel, onToggleChat, centerSlot }: TopBar
                   <div className="mb-2 grid grid-cols-3 gap-1 rounded-full border border-[#ecf7f1]/10 bg-[#011412]/70 p-0.5">
                     {(
                       [
-                        { id: "eleve", label: "Élèves" },
+                        { id: "eleve", label: "Explorateurs" },
                         { id: "entreprise", label: "Entreprises" },
                         { id: "public", label: "Public" },
                       ] as const

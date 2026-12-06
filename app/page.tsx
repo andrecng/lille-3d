@@ -102,7 +102,7 @@ function QuestMapLink({ onLocate }: { onLocate: (id: string) => boolean }) {
 }
 
 export default function WorldPage() {
-  const { quests, handmadeObjects } = useOdyssey();
+  const { currentUser, quests, handmadeObjects } = useOdyssey();
   const questAccess = useQuestAccess();
   const [scale, setScale] = useState<ScaleLevel>("QUARTIER");
   const [spaceFocus, setSpaceFocus] = useState<"overview" | "moon" | "mars">(
@@ -519,9 +519,9 @@ export default function WorldPage() {
           }}
         />
 
-        {/* Right Floating AI Chat Pill (collapsed) */}
+        {/* Right Floating AI Chat Pill (collapsed) — réservé aux explorateurs */}
         <AnimatePresence>
-          {!chatOpen && !selectedQuest && (
+          {!chatOpen && !selectedQuest && currentUser.accountType === "eleve" && (
             <motion.button
               key="ai-chat-pill"
               type="button"

@@ -145,8 +145,14 @@ function AccessModalContent({
       router.push("/partenaires");
     } else if (destination === "profile" && account.studentSlug) {
       router.push(`/profil/${account.studentSlug}`);
+    } else if (pathname?.startsWith("/profil/")) {
+      if (account.accountType === "eleve" && account.studentSlug) {
+        router.push(`/profil/${account.studentSlug}`);
+      } else {
+        router.push("/partenaires");
+      }
     } else if (
-      pathname?.startsWith("/profil/") &&
+      pathname?.startsWith("/partenaires") &&
       account.accountType === "eleve" &&
       account.studentSlug
     ) {

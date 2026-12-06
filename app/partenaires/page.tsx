@@ -365,31 +365,28 @@ export default function PartenairesPage() {
       <TopBar backHref="/" backLabel="Carte" compact />
 
       <main className="mx-auto max-w-5xl px-5 py-10">
-        {/* Éditorial minimaliste V4 */}
-        <header className="mb-8 space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#8ca8a3]">
-              Espace Partenaires
-            </span>
-            <span className="text-[#ecf7f1]/20" aria-hidden="true">
-              ·
-            </span>
+        {/* En-tête partenaire : nom de la structure mis en avant en haut à gauche */}
+        <header className="mb-8 space-y-2.5">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="font-display text-3xl font-bold tracking-tight text-[#ecf7f1] sm:text-4xl">
+              {currentUser.organization}
+            </h1>
             <span
               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium ${userMeta.badgeClass}`}
             >
-              {userMeta.shortLabel} · {currentUser.organization}
+              {userMeta.shortLabel}
             </span>
           </div>
 
-          <h1 className="font-display text-3xl font-semibold tracking-tight text-[#ecf7f1] sm:text-4xl">
+          <p className="font-display text-lg font-medium text-[#b0edc4]">
             Déposer une quête territoriale
-          </h1>
+          </p>
 
           <p className="max-w-2xl text-sm leading-relaxed text-[#8ca8a3]">
             Mairies, associations, institutions publiques et entreprises à mission
             soumettent un défi réel. La quête apparaît immédiatement sur la
             carte 3D et déclenche l&apos;équipe d&apos;agents et le Conseil des
-            élèves.
+            explorateurs.
           </p>
         </header>
 
