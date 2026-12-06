@@ -31,7 +31,7 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange, onTog
 
   // --- Cap sur Mars : montée lente au-dessus de Lille (en regardant la carte), puis traversée de
   //     l'espace avec la planète Mars qui grossit à l'approche avant de se poser sur la base martienne.
-  const ASCENT = 12.5;
+  const ASCENT = 7.2;
   let ascent = null;
   const space = document.createElement("div");
   space.id = "ody-space";
