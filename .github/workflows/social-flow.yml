@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 37d3e1febc6aa9f6714c8171ae46373c4451d55b
+          ref: d9998ffc3c0fe5baa9bb75e36c461e29af9f9dae
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
