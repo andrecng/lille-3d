@@ -31,7 +31,7 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange, onTog
 
   // --- Cap sur Mars : montée lente au-dessus de Lille (en regardant la carte), puis traversée de
   //     l'espace avec la planète Mars qui grossit à l'approche avant de se poser sur la base martienne.
-  const ASCENT = 8.2;
+  const ASCENT = 12.5;
   let ascent = null;
   const space = document.createElement("div");
   space.id = "ody-space";
@@ -132,36 +132,41 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange, onTog
   function updateAscent(dt, camera) {
     ascent.t += dt;
     const u = Math.min(1, ascent.t / ASCENT);
-    // Montée progressive : on reste assez bas au début pour profiter de la vue sur Lille,
-    // puis accélération vers l'orbite
-    const rise = Math.pow(u, 2.55);
-    const alt = ascent.p0.y + 1850 * rise;
-    const drift = 95 * Math.sin(u * Math.PI * 0.5);
+    // Phase 1 (0 -> 0.64, ~8s) : montée lente et panoramique en plongée sur toute la ville de Lille
+    // Phase 2 (0.64 -> 1.0, ~4.5s) : accélération vers l'orbite puis approche visuelle de Mars
+    const cityClimb = THREE.MathUtils.smoothstep(u, 0, 0.64);
+    const spaceClimb = Math.pow(THREE.MathUtils.clamp((u - 0.56) / 0.44, 0, 1), 2.4);
+    const alt = ascent.p0.y + 340 * Math.pow(cityClimb, 1.45) + 1650 * spaceClimb;
+
+    // Légère courbe panoramique au-dessus de la Grand'Place pour bien admirer toute la carte
+    const sweep = Math.sin(cityClimb * Math.PI * 0.65) * 0.42;
+    const baseYaw = Math.atan2(ascent.dir.x, ascent.dir.z);
+    const lookYaw = baseYaw + sweep;
+    const backDist = 140 * cityClimb;
     camera.position.set(
-      ascent.p0.x - ascent.dir.x * drift * 0.45,
+      ascent.p0.x - Math.sin(lookYaw) * backDist,
       alt,
-      ascent.p0.z - ascent.dir.z * drift * 0.45
-    );
-    // Phase 1 (0 -> 0.58) : la caméra plonge son regard sur Lille pour bien voir toute la carte
-    // Phase 2 (0.58 -> 0.92) : le regard se redresse doucement vers l'espace
-    const lookDown = THREE.MathUtils.lerp(-0.18, -0.78, THREE.MathUtils.smoothstep(u, 0.04, 0.52));
-    const lookUp = THREE.MathUtils.lerp(lookDown, 0.45, THREE.MathUtils.smoothstep(u, 0.58, 0.94));
-    const flat = Math.hypot(ascent.dir.x, ascent.dir.z) || 1;
-    camera.lookAt(
-      camera.position.x + (ascent.dir.x / flat) * Math.cos(lookUp) * 120,
-      camera.position.y + Math.sin(lookUp) * 120,
-      camera.position.z + (ascent.dir.z / flat) * Math.cos(lookUp) * 120
+      ascent.p0.z - Math.cos(lookYaw) * backDist
     );
 
-    const spaceAlpha = THREE.MathUtils.smoothstep(u, 0.52, 0.84);
+    // Regard plongeant sur Lille pendant toute la montée au-dessus de la carte, puis redressement vers l'espace
+    const lookDown = THREE.MathUtils.lerp(-0.2, -0.82, THREE.MathUtils.smoothstep(u, 0.03, 0.55));
+    const lookUp = THREE.MathUtils.lerp(lookDown, 0.42, THREE.MathUtils.smoothstep(u, 0.66, 0.95));
+    camera.lookAt(
+      camera.position.x + Math.sin(lookYaw) * Math.cos(lookUp) * 140,
+      camera.position.y + Math.sin(lookUp) * 140,
+      camera.position.z + Math.cos(lookYaw) * Math.cos(lookUp) * 140
+    );
+
+    const spaceAlpha = THREE.MathUtils.smoothstep(u, 0.66, 0.88);
     space.style.opacity = String(spaceAlpha);
     if (spaceAlpha > 0.01) {
-      const marsApproach = THREE.MathUtils.clamp((u - 0.54) / 0.46, 0, 1);
+      const marsApproach = THREE.MathUtils.clamp((u - 0.66) / 0.34, 0, 1);
       drawSpaceMars(marsApproach);
     }
-    space.classList.toggle("text", u > 0.56);
+    space.classList.toggle("text", u > 0.68);
     if (spaceSub && spaceTitle) {
-      if (u < 0.72) {
+      if (u < 0.82) {
         spaceSub.textContent = "Quitter la Terre · Lille";
         spaceTitle.textContent = "Cap sur Mars…";
       } else {
