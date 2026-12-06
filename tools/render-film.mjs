@@ -12,6 +12,8 @@ const W = Number(arg("w", 3840)), H = Number(arg("h", 2160)), FPS = Number(arg("
 const only = arg("only", "");
 // --part=k/n : ce processus ne rend qu'une image sur n (décalage k) — pour répartir un plan sur plusieurs Chrome.
 const [PART_K, PART_N] = arg("part", "0/1").split("/").map(Number);
+// --segment=i/m : ce serveur ne rend que la i-ème tranche continue (sur m) de chaque plan — plusieurs serveurs par plan.
+const [SEG_I, SEG_M] = arg("segment", "0/1").split("/").map(Number);
 const SOFTWARE = process.argv.includes("--software");
 const { shots } = JSON.parse(fs.readFileSync(process.env.FILM_SHOTS || new URL("./film-shots.json", import.meta.url)));
 const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
@@ -30,7 +32,7 @@ const b = await chromium.launch({
 for (const shot of shots) {
   if (only && !only.split(",").includes(shot.id)) continue;
   const dir = `captures/film/${shot.id}`;
-  if (PART_N === 1) fs.rmSync(dir, { recursive: true, force: true });
+  if (PART_N === 1 && SEG_M === 1) fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
   const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
   p.on("pageerror", (e) => console.log("pageerror:", e.message));
@@ -77,12 +79,14 @@ for (const shot of shots) {
   };
   // Put the player under the camera so the city streams there, then let it load.
   const go = async (c) => p.evaluate((c) => { window.__lille.cam = c; window.__lille.teleport(c.look[0], c.look[2]); }, c);
-  await go(path[0]);
+  await go(path[Math.floor((frames * SEG_I) / SEG_M)]);
   for (let i = 0; i < 20; i++) await p.evaluate(() => window.__lille.step(1 / 60));
   await settle(240000);
 
   const t0 = Date.now();
-  for (let f = PART_K; f < frames; f += PART_N) {
+  const segStart = Math.floor((frames * SEG_I) / SEG_M);
+  const segEnd = Math.floor((frames * (SEG_I + 1)) / SEG_M);
+  for (let f = segStart + PART_K; f < segEnd; f += PART_N) {
     await go(path[f]);
     await p.evaluate((dt) => window.__lille.step(dt), 1 / FPS);
     await settle(30000);
@@ -91,7 +95,7 @@ for (const shot of shots) {
     if (f % 60 === 0) console.log(`${shot.id} [${gpu}] ${f}/${frames} · ${((Date.now() - t0) / 1000 / (f + 1)).toFixed(2)} s/image`);
   }
   await p.close();
-  if (PART_N > 1) continue; // l'encodage se fait une fois toutes les parties finies (ops/upcloud/render-cpu.sh)
+  if (PART_N > 1 || SEG_M > 1) continue; // l'encodage se fait une fois toutes les parties finies (ops/upcloud/render-cpu.sh)
   try {
     execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", `${dir}/%05d.png`, "-c:v", "libx264", "-preset", "slow", "-crf", "14", "-pix_fmt", "yuv420p", `captures/film/${shot.id}.mp4`]);
     console.log(`ok captures/film/${shot.id}.mp4`);

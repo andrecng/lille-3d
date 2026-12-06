@@ -5,7 +5,7 @@
 # Résultats : http://IP:8090/film/  (ouvrir le port TCP 8090 dans le pare-feu, ou récupérer en scp)
 set -uo pipefail
 exec > >(tee -a /var/log/odyssee-render.log) 2>&1
-W="${W:-1920}"; H="${H:-1080}"; FPS="${FPS:-30}"
+W="${W:-3840}"; H="${H:-2160}"; FPS="${FPS:-30}"; SEGMENT="${SEGMENT:-0/1}"
 CORES="$(nproc)"; WORKERS="${WORKERS:-$(( CORES / 4 > 1 ? CORES / 4 : 1 ))}"
 APP=/opt/odyssee
 export DEBIAN_FRONTEND=noninteractive
@@ -24,9 +24,13 @@ SHOTS="${SHOTS:-}"
 for shot in $SHOTS; do
   echo "== $shot"
   for k in $(seq 0 $((WORKERS - 1))); do
-    CHROME_PATH=/usr/bin/google-chrome node tools/render-film.mjs http://127.0.0.1:4173 --software --w="$W" --h="$H" --fps="$FPS" --only="$shot" --part="$k/$WORKERS" > "/var/log/odyssee-$shot-$k.log" 2>&1 &
+    CHROME_PATH=/usr/bin/google-chrome node tools/render-film.mjs http://127.0.0.1:4173 --software --w="$W" --h="$H" --fps="$FPS" --only="$shot" --part="$k/$WORKERS" --segment="$SEGMENT" > "/var/log/odyssee-$shot-$k.log" 2>&1 &
   done
   wait
-  ffmpeg -y -loglevel error -framerate "$FPS" -i "captures/film/$shot/%05d.png" -c:v libx264 -preset slow -crf 14 -pix_fmt yuv420p "captures/film/$shot.mp4" && echo "ok $shot.mp4"
+  # Tranche i/m : on encode les images de ce serveur ; les tranches se recollent bout à bout au montage
+  # (ou: ffmpeg -f concat). Nom : <plan>.partie-<i+1>-sur-<m>.mp4
+  first="$(ls captures/film/$shot/*.png | head -1 | xargs -n1 basename | sed 's/.png//')"
+  name="$shot"; [ "$SEGMENT" != "0/1" ] && name="$shot.partie-$(( ${SEGMENT%/*} + 1 ))-sur-${SEGMENT#*/}"
+  ffmpeg -y -loglevel error -framerate "$FPS" -start_number "$((10#$first))" -i "captures/film/$shot/%05d.png" -c:v libx264 -preset slow -crf 12 -pix_fmt yuv420p "captures/film/$name.mp4" && echo "ok $name.mp4"
 done
 echo "TERMINÉ — http://$(curl -fsS https://api.ipify.org)/film/ (port 8090)"
