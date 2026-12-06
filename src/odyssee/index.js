@@ -3,6 +3,7 @@
 // The flow lives here; everything drawn on screen lives in hud.js so the UI can be redone from the mockups
 // without touching the logic.
 import DATA from "./quests.json";
+import FEED from "./feed.json";
 import { createBeacons } from "./beacons.js";
 import { createQuestWorld } from "./world.js";
 import { createFlight } from "./flight.js";
@@ -25,6 +26,10 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange }) {
     revealTimer: 0,
     discussion: null,
     choice: null,
+    feedOpen: false,
+    freshPost: false,
+    posts: FEED,
+    postReactions: new Map(),
   };
 
   const hud = createHud({
@@ -38,6 +43,8 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange }) {
       addMessage: (message) => addMessage(message),
       react: (messageId, reaction, studentId) => react(messageId, reaction, studentId),
       profile: () => setPhase("profile"),
+      toggleFeed: (open) => toggleFeed(open),
+      reactToPost: (id, reaction) => reactToPost(id, reaction),
     },
   });
 
@@ -118,8 +125,44 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange }) {
     world.showAgents(true);
     s.revealed = s.plan.steps.length; // the agents finish the work once humans have decided
     world.setWorking(null);
+    publishConsequence();
     done.add(s.quest.id);
     setPhase("consequence");
+  }
+
+  function publishConsequence() {
+    const id = `equipe-${s.quest.id}`;
+    s.posts = [{
+      id,
+      type: "completed",
+      className: "Équipe Deûle · 3e",
+      school: "Collège des Quais-Vivants",
+      questId: s.quest.id,
+      time: "À l’instant",
+      title: s.choice.title,
+      text: s.choice.story,
+      reactions: { idea: 0, unsure: 0, changed: 0 },
+      replies: 0,
+      own: true,
+    }, ...s.posts.filter((post) => post.id !== id)];
+    s.freshPost = true;
+  }
+
+  function toggleFeed(open = !s.feedOpen) {
+    s.feedOpen = open;
+    if (open) {
+      document.exitPointerLock?.();
+      s.freshPost = false;
+    }
+    hud.renderFeed(s);
+  }
+
+  function reactToPost(id, reaction) {
+    const active = s.postReactions.get(id) ?? new Set();
+    if (active.has(reaction)) active.delete(reaction);
+    else active.add(reaction);
+    s.postReactions.set(id, active);
+    hud.renderFeed(s);
   }
 
   function backToWorld() {
@@ -132,17 +175,20 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange }) {
     const q = DATA.quests.find((x) => x.id === id);
     const to = beacons.position(id);
     if (!q || !to) return;
+    toggleFeed(false);
     backToWorld();
     onFlightChange?.(true);
     flight.start({ x: player.x, z: player.z }, to, {
       duration,
       onArrive: (p) => {
-        player.x = p.x - 6;
-        player.z = p.z + 6;
+        const site = beacons.position(id) ?? p;
+        player.x = site.x - 6;
+        player.z = site.z + 6;
         teleportToXZ(player.x, player.z);
         onFlightChange?.(false);
         beacons.clearCurrent();
         arrived = true;
+        openCard(q);
       },
     });
   }
@@ -150,6 +196,7 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange }) {
   window.addEventListener("keydown", (e) => {
     if (e.target.closest?.("input, textarea, select")) return;
     if (e.code === "KeyP") flyTo("deule-baignable");
+    else if (e.code === "Escape" && s.feedOpen) toggleFeed(false);
     else if (e.code === "Escape" && s.phase !== "world") backToWorld();
     else if (e.code === "Enter" && s.phase === "card" && !e.target.closest?.("button")) launch();
   });
@@ -206,7 +253,7 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange }) {
       hudTimer -= dt;
       if (hudTimer <= 0) {
         hudTimer = 0.2;
-        hud.compass(near, player, camera, s.phase === "world" && !flight.active);
+        hud.compass(near, player, camera, s.phase === "world" && !flight.active && !s.feedOpen);
       }
       return ground;
     },

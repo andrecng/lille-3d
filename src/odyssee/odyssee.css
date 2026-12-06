@@ -138,3 +138,28 @@ body.flying #ody .ody-hint { display: none; }
 body.no-hud #ody { display: none !important; }
 
 @media (prefers-reduced-motion: reduce) { #ody *, #ody *::before { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+#ody .ody-feed-toggle { position: absolute; top: 18px; right: 240px; z-index: 1; background: var(--night); border-color: var(--line); backdrop-filter: blur(14px); }
+.ody-feed-dot { display: inline-block; width: 9px; height: 9px; margin-left: 6px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 12px var(--gold); }
+.ody-feed-panel { pointer-events: auto; position: absolute; z-index: 2; top: 16px; right: 16px; bottom: 16px; width: min(525px, calc(100% - 32px)); display: flex; flex-direction: column; background: rgba(9,16,36,.94); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 18px 65px #030816b8; backdrop-filter: blur(20px); animation: ody-in .25s ease-out; }
+.ody-feed-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px; border-bottom: 1px solid var(--line); }
+#ody .ody-feed-header h2 { font-size: 32px; margin: 0; }
+.ody-feed-header p { color: var(--muted); margin: 4px 0 0; }
+#ody .ody-feed-header button { padding: 7px 12px; }
+.ody-feed-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: #786c55 transparent; padding: 12px 14px; }
+.ody-publications { display: grid; gap: 11px; list-style: none; padding: 0; margin: 0; }
+.ody-publication { border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.047); border-radius: 14px; padding: 13px 15px; }
+.ody-publication-own { border-color: var(--gold); background: rgba(232,196,120,.09); animation: ody-publish .5s ease-out; }
+@keyframes ody-publish { from { opacity: .65; transform: translateY(-7px); } to { opacity: 1; transform: none; } }
+.ody-post-meta, .ody-post-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; }
+.ody-post-meta { justify-content: space-between; }
+.ody-post-meta > span, .ody-school, .ody-post-actions > span { color: var(--muted); }
+.ody-school { margin: 1px 0 7px; }
+.ody-post-type { color: var(--gold); margin: 3px 0; }
+#ody .ody-publication h3 { font-size: 24px; margin: 4px 0; }
+.ody-post-text, .ody-publication blockquote { line-height: 1.4; margin: 7px 0; }
+.ody-publication cite { color: var(--muted); }
+#ody .ody-post-actions button, #ody .ody-post-location { padding: 3px 7px; border-radius: 8px; line-height: 1.2; }
+#ody .ody-post-actions button[aria-pressed="true"] { background: rgba(232,196,120,.19); border-color: var(--gold); }
+#ody .ody-post-location { margin-top: 9px; color: var(--gold); padding: 5px 8px; }
+@media (max-width: 1199px) { #ody .ody-feed-toggle { top: auto; bottom: 14px; right: 10px; padding: 9px 13px; } }
