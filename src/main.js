@@ -817,6 +817,7 @@ if (RENDER_MODE) {
     lighting.cameraChanged();
   };
   window.__lille.ready = true;
+  if (urlParams.get("film") === "1") import("./film.js").then((m) => m.runFilm(urlParams));
 } else {
   renderer.setAnimationLoop(tick);
 }

@@ -13,9 +13,10 @@
     "bake": "node tools/bake-osm.mjs",
     "bench": "node tools/bench.mjs",
     "video": "node tools/render-video.mjs",
-    "prebuild": "node tools/bake-osm.mjs || echo 'ville hors ligne : t\u00e9l\u00e9chargement incomplet, la d\u00e9mo retombe sur OSM en direct'"
+    "prebuild": "node tools/bake-osm.mjs || echo 'ville hors ligne : téléchargement incomplet, la démo retombe sur OSM en direct'"
   },
   "dependencies": {
+    "mp4-muxer": "^5.2.2",
     "qrcode": "^1.5.4",
     "straight-skeleton": "^3.0.0",
     "three": "^0.187.0"
