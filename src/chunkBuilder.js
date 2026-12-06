@@ -416,6 +416,54 @@ function buildKerbs(pointsXZ, width, yRoad, nearJunction) {
   return geo;
 }
 
+
+// --- Landmarks of the Grand'Place, drawn by hand where OSM only gives a footprint ---
+// La Colonne de la Déesse: a pedestal with cornice, a slender fluted column, a capital and the gilded goddess.
+function buildGoddessColumn(pts, stoneOut, goldOut) {
+  let cx = 0, cz = 0;
+  for (const p of pts) { cx += p.x; cz += p.z; }
+  cx /= pts.length; cz /= pts.length;
+  let r = 0;
+  for (const p of pts) r = Math.max(r, Math.hypot(p.x - cx, p.z - cz));
+  const ped = Math.min(Math.max(r * 0.9, 1.6), 2.2); // half-width of the pedestal
+  const stone = [];
+  const add = (geo, x, y, z, arr = stone) => { geo.translate(cx + x, y, cz + z); arr.push(geo.toNonIndexed()); };
+  add(new THREE.BoxGeometry(ped * 2 + 0.6, 0.5, ped * 2 + 0.6), 0, 0.25, 0); // plinth
+  add(new THREE.BoxGeometry(ped * 2, 3.2, ped * 2), 0, 2.1, 0); // die
+  add(new THREE.BoxGeometry(ped * 2 + 0.4, 0.35, ped * 2 + 0.4), 0, 3.85, 0); // cornice
+  add(new THREE.CylinderGeometry(0.85, 1.0, 0.6, 24), 0, 4.3, 0); // base of the column
+  // Fluted shaft: a 24-sided column whose radius ripples between flutes.
+  const shaft = new THREE.CylinderGeometry(0.5, 0.58, 11, 48, 8);
+  const pos = shaft.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    const a = Math.atan2(z, x);
+    const k = 1 - 0.06 * Math.max(0, Math.cos(a * 24));
+    pos.setX(i, x * k);
+    pos.setZ(i, z * k);
+  }
+  shaft.computeVertexNormals();
+  add(shaft, 0, 4.6 + 5.5, 0);
+  add(new THREE.CylinderGeometry(0.85, 0.55, 0.7, 24), 0, 15.45, 0); // capital
+  add(new THREE.BoxGeometry(1.5, 0.3, 1.5), 0, 15.95, 0); // abacus
+  add(new THREE.CylinderGeometry(0.45, 0.55, 0.6, 16), 0, 16.4, 0); // statue base
+  stoneOut.push(...stone);
+  // The goddess, gilded: robe, torso, head with her crown, raised right arm holding the linstock.
+  const gold = [];
+  const g = (geo, x, y, z) => { geo.translate(cx + x, y, cz + z); gold.push(geo.toNonIndexed()); };
+  g(new THREE.CylinderGeometry(0.22, 0.48, 1.7, 14), 0, 17.55, 0);
+  g(new THREE.CylinderGeometry(0.2, 0.24, 0.7, 12), 0, 18.75, 0);
+  g(new THREE.SphereGeometry(0.17, 14, 10), 0, 19.27, 0);
+  g(new THREE.CylinderGeometry(0.19, 0.15, 0.12, 12), 0, 19.45, 0);
+  const arm = new THREE.CylinderGeometry(0.06, 0.07, 0.9, 8);
+  arm.rotateZ(-0.5);
+  g(arm, 0.32, 19.25, 0);
+  const staff = new THREE.CylinderGeometry(0.025, 0.025, 1.2, 6);
+  staff.rotateZ(-0.25);
+  g(staff, 0.62, 19.75, 0);
+  goldOut.push(...gold);
+}
+
 // Built a slice at a time: after `budgetMs` of work it hands the frame back to the renderer, so streaming a new
 // part of the city never freezes the game.
 export async function buildChunkMesh(osmData, materials, claimIds = null, budgetMs = 6) {
@@ -448,6 +496,9 @@ export async function buildChunkMesh(osmData, materials, claimIds = null, budget
   const pedRoads = [];
   const parkGeos = [];
   const waterGeos = [];
+  const plazaGeos = [];
+  const monumentStone = [];
+  const monumentGold = [];
 
   const treePositions = [];
   const lampPositions = [];
@@ -468,6 +519,13 @@ export async function buildChunkMesh(osmData, materials, claimIds = null, budget
     volumes.push({ src: b, pts, isPart: false, hidden: hasParts });
   }
   volumes.push(...partVols);
+  // Parts (towers, wings) inherit the name of the landmark they belong to, so its look applies to all of it.
+  const landmarkOutlines = volumes.filter((v) => !v.isPart && /Vieille Bourse|Chambre de Commerce/i.test(v.src.tags.name || ""));
+  partVols.forEach((v, i) => {
+    const c = partCentroids[i];
+    const owner = landmarkOutlines.find((o) => pointInPts(c.x, c.z, o.pts));
+    if (owner) v.landmark = owner.src.tags.name;
+  });
 
   for (const v of volumes) {
     await breathe();
@@ -496,6 +554,12 @@ export async function buildChunkMesh(osmData, materials, claimIds = null, budget
     }
     if (v.hidden) continue;
 
+    const landmark = b.tags.name || v.landmark || "";
+    if (/Colonne de la D[ée]esse/i.test(landmark)) {
+      buildGoddessColumn(ptsXZ, monumentStone, monumentGold);
+      continue;
+    }
+
     const vol = buildingVolume(b.tags, b.id, area);
     let style = classifyBuildingStyle(b.tags, vol.eave, b.id);
     // Lille's centre is masonry: glass curtain walls only where OSM says so, or for real office towers.
@@ -511,6 +575,11 @@ export async function buildChunkMesh(osmData, materials, claimIds = null, budget
       shop: !monument && vol.minH < 0.5 && vol.eave >= 7 && (b.tags.building === "retail" || b.tags.shop || hash01(b.id, 5) < 0.8) ? 1 : 0,
     };
     if (monument) vol.flat = true;
+    // Flemish brick and carved stone with slate roofs: the Vieille Bourse and the Chamber of Commerce.
+    if (/Vieille Bourse|Chambre de Commerce/i.test(landmark)) {
+      vol.meta.seed = 0.86 + hash01(b.id, 3) * 0.1;
+      vol.roofMat = "slate";
+    }
     const built = buildBuildingParts(ptsXZ, holesXZ, vol, style);
     if (!built) continue;
 
@@ -685,7 +754,7 @@ export async function buildChunkMesh(osmData, materials, claimIds = null, budget
       uvA[i * 2 + 1] = pos.getZ(i) / 7.5;
     }
     geo.setAttribute("uv", new THREE.BufferAttribute(uvA, 2));
-    pedRoads.push(geo.toNonIndexed());
+    plazaGeos.push(geo.toNonIndexed());
   }
 
   for (const w of osmData.waters) {
@@ -703,10 +772,11 @@ export async function buildChunkMesh(osmData, materials, claimIds = null, budget
         minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z);
       }
       colliders.push({ minX, maxX, minZ, maxZ, pts: ptsXZ });
+      // Fountain basin in the same pale dressed stone as the monuments, not street kerb.
       const rim = buildWallBand(ptsXZ, 0, 0.45, 1, 1);
-      if (rim) kerbs.push(rim);
+      if (rim) monumentStone.push(rim);
       const lip = buildKerbs([...ptsXZ, ptsXZ[0]], 0, 0.3, () => false);
-      if (lip) kerbs.push(lip);
+      if (lip) monumentStone.push(lip);
     }
   }
 
@@ -733,6 +803,9 @@ export async function buildChunkMesh(osmData, materials, claimIds = null, budget
   addMerged(chimneys, materials.chimneyMat, true, true);
   addMerged(carRoads, materials.roadMat, false, true);
   addMerged(pedRoads, materials.pedestrianMat, false, true);
+  addMerged(plazaGeos, materials.plazaMat, false, true);
+  addMerged(monumentStone, materials.monumentStoneMat, true, true);
+  addMerged(monumentGold, materials.goldMat, true, false);
   addMerged(parkGeos, materials.parkMat, false, true);
   addMerged(waterGeos, materials.waterMat, false, false);
 

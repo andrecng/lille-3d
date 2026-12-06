@@ -705,6 +705,15 @@ export function createCityMaterials({ noiseTexture, interiors = true } = {}) {
     metalness: 0.0,
   });
 
+  // Squares (Grand'Place, place du Théâtre): pale granite setts, larger and lighter than street cobbles.
+  const plazaMat = pedestrianMat.clone();
+  plazaMat.color = new THREE.Color().setRGB(1.85, 1.75, 1.58); // above 1: lifts the dark cobble map to pale granite
+  plazaMat.bumpScale = 1.0;
+  plazaMat.roughness = 0.7;
+  // Monuments: pale dressed stone, and the gilding of the goddess.
+  const monumentStoneMat = new THREE.MeshStandardMaterial({ color: 0xc2b8a6, roughness: 0.86, metalness: 0.0 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xd8a640, roughness: 0.28, metalness: 0.95, emissive: 0x2a1a00, emissiveIntensity: 0.4 });
+
   const parkMat = new THREE.MeshStandardMaterial({
     color: 0x3f6b3c,
     roughness: 0.96,
@@ -759,6 +768,9 @@ export function createCityMaterials({ noiseTexture, interiors = true } = {}) {
     chimneyMat,
     roadMat,
     pedestrianMat,
+    plazaMat,
+    monumentStoneMat,
+    goldMat,
     parkMat,
     waterMat,
     groundMat,
