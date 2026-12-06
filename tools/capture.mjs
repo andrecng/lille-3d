@@ -1,30 +1,47 @@
-// Captures the fixed shots (?shot=...) to compare with reference photos.
-// usage: node tools/capture.mjs http://localhost:5173 captures avant grandplace bourse rue drone --time=0
-// usage: node capture.mjs <baseUrl> <outDir> <tag> [shots...] [--time=N]
+// npm run capture or node tools/capture.mjs <url> <folder> <label> [shots...] [--time=N] [--headed] [--software]
 import { chromium } from 'playwright-core';
-import fs from 'node:fs';
-const [base, out, tag, ...rest] = process.argv.slice(2);
-const time = (rest.find(a => a.startsWith('--time=')) || '--time=1').split('=')[1];
-const shots = rest.filter(a => !a.startsWith('--'));
-fs.mkdirSync(out, { recursive: true });
-const b = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, channel: process.env.CHROME_PATH ? undefined : 'chrome',
-  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-for (const s of shots) {
-  const p = await b.newPage({ viewport: { width: 1024, height: 768 } });
-  const logs = [];
-  p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') logs.push(m.type() + ': ' + m.text()); });
-  p.on('requestfailed', r => { if (!/openstreetmap|overpass/.test(r.url())) logs.push('reqfail ' + r.url()); });
-  p.on('response', r => { if (r.status() >= 400) logs.push(r.status() + ' ' + r.url()); });
-  p.on('pageerror', e => logs.push('pageerror: ' + e.message));
-  await p.goto(`${base}/?shot=${s}&hud=0&time=${time}`);
-  const t0 = Date.now();
-  try {
-    await p.waitForFunction(() => window.__lille && window.__lille.chunks >= 1, null, { timeout: 120000 });
-    const f0 = await p.evaluate(() => window.__lille.frames);
-    await p.waitForFunction(f => window.__lille.frames > f + 8, f0, { timeout: 180000 });
-  } catch (e) { logs.push('timeout: ' + e.message.split('\n')[0]); }
-  await p.screenshot({ path: `${out}/${tag}_${s}.png` });
-  console.log(s, ((Date.now() - t0) / 1000).toFixed(1) + 's', logs.slice(0, 6).join(' | '));
-  await p.close();
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
+
+const [base, out, tag, ...args] = process.argv.slice(2);
+const time = (args.find((arg) => arg.startsWith('--time=')) ?? '--time=0.4').split('=')[1];
+const shots = args.filter((arg) => !arg.startsWith('--'));
+const software = args.includes('--software');
+await mkdir(out, { recursive: true });
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH || undefined,
+  channel: process.env.CHROME_PATH ? undefined : 'chrome',
+  headless: !args.includes('--headed'),
+  args: ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', ...(software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [])],
+});
+
+try {
+  for (const shot of shots) {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('console', (message) => {
+      if (message.type() === 'error' && !/Failed to load resource/.test(message.text())) errors.push(message.text());
+      if (/\[gpu\]/.test(message.text())) console.log(message.text());
+    });
+    try {
+      const url = new URL(base);
+      url.search = new URLSearchParams({ shot, hud: '0', time });
+      await page.goto(url.href);
+      await page.waitForFunction(() => window.__lille?.centralChunk ?? window.__lille?.chunks > 0, null, { timeout: 90000 });
+      const first = await page.evaluate(() => window.__lille.frames);
+      await page.waitForFunction((f) => window.__lille.frames >= f + 24, first, { timeout: 120000 });
+      if (errors.length) throw new Error(errors.join('\n'));
+      const image = join(out, `${tag}_${shot}.png`);
+      await page.screenshot({ path: image });
+      console.log(`${shot} ${image}`);
+    } catch (error) {
+      console.error(`${shot} ${error.message}`);
+      process.exitCode = 1;
+    } finally {
+      await page.close();
+    }
+  }
+} finally {
+  await browser.close();
 }
-await b.close();

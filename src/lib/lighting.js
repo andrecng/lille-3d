@@ -49,7 +49,7 @@ export function createLighting({ scene, camera, renderer, atmosphere, splits = [
 
   for (const light of csm.lights) light.shadow.autoUpdate = false;
   // Long low-sun shadows are cast from far off, so the cascades that carry them get a softer edge.
-  csm.lights.forEach((light, i) => { light.shadow.radius = [1.6, 2.9, 2.4, 2.5][i] ?? 2.5; });
+  csm.lights.forEach((light, i) => { light.shadow.radius = [2.05, 2.9, 2.4, 2.5][i] ?? 2.5; });
 
   const hemi = new THREE.HemisphereLight(0x9db8de, 0x8c6e48, 0.9);
   scene.add(hemi);

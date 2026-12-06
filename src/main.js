@@ -24,12 +24,14 @@ import { drawMapCanvas, findNearestStreetName } from "./minimap.js";
 import { TrafficManager } from "./traffic.js";
 import { SHOTS, shotCamera } from "./shots.js";
 import { createChunkClient } from "./chunkClient.js";
+import { createPerfMonitor } from "./perf.js";
 
 // Capture mode: ?shot=<name> pins the camera, ?hud=0 hides the interface
 const urlParams = new URLSearchParams(location.search);
 const SHOT = SHOTS[urlParams.get("shot")] ? shotCamera(SHOTS[urlParams.get("shot")]) : null;
 if (urlParams.get("hud") === "0") document.body.classList.add("no-hud");
-window.__lille = { frames: 0, chunks: 0 };
+window.__lille = { frames: 0, chunks: 0, centralChunk: false };
+const perfMonitor = urlParams.get("perf") === "1" ? createPerfMonitor(window.__lille) : null;
 
 // --- Renderer & Scene (three.js WebGPU, WebGL2 fallback) ---
 const canvas = document.getElementById("app-canvas");
@@ -57,7 +59,7 @@ const lighting = createLighting({
   scene, camera, renderer, atmosphere,
   splits: quality.shadowSplits, mapSize: quality.shadowMap, margin: quality.shadowMargin,
 });
-const startT = urlParams.has("time") ? Number(urlParams.get("time")) : 0.22;
+const startT = urlParams.has("time") ? Number(urlParams.get("time")) : SHOT ? 0.4 : 0.22;
 const tod = createTimeOfDay({ keys: LILLE_KEYS, start: startT });
 const post = createLillePost({ renderer, scene, camera, ao: quality.ao, bloom: quality.bloom });
 
@@ -757,11 +759,13 @@ function tick(now) {
   }
   window.__lille.frames++;
   window.__lille.chunks = loadedChunks.size;
+  window.__lille.centralChunk = loadedChunks.has("0,0");
   window.__lille.pos = [player.x, player.z, player.inCar];
   window.__lille.pr = renderer.getPixelRatio();
 
   lighting.beforeRender();
   post.render();
+  perfMonitor?.(now, renderer);
 }
 
 renderer.setAnimationLoop(tick);

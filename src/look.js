@@ -34,7 +34,13 @@ const EVENING = GOLDEN_TO_NIGHT.map((k) => ({
   hemiIntensity: k.t >= 0.78 ? k.hemiIntensity * 0.7 : k.hemiIntensity,
 }));
 
-export const LILLE_KEYS = [DAY, AFTERNOON, ...EVENING];
+// Soft western sun over the square, with enough sky fill for north-facing limestone.
+const GOLDEN = {
+  ...EVENING[0], sunElevation: 18.5, sunIntensity: 4.65, hemiIntensity: 1.28, groundFill: 0.86,
+  sunColor: 0xffd5a5, exposure: 0.94, glow: 0.73, hemiGround: 0x9b8973,
+};
+
+export const LILLE_KEYS = [DAY, AFTERNOON, GOLDEN, ...EVENING.slice(1)];
 
 // Presets of the T key: name and position on the track.
 export const TIME_STOPS = [
