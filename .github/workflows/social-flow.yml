@@ -12,13 +12,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: d9998ffc3c0fe5baa9bb75e36c461e29af9f9dae
+          ref: 567a83554fc2de7abeda74e88c92e1a31399c04e
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - name: Exécuter le GPU logiciel dans le processus Chrome
+        run: |
+          cat > /tmp/odyssee-chrome <<'SH'
+          #!/usr/bin/env bash
+          exec /usr/bin/google-chrome --in-process-gpu --enable-logging=stderr "$@"
+          SH
+          chmod +x /tmp/odyssee-chrome
       - name: Tester le parcours sans réseau extérieur
+        env:
+          CHROME_PATH: /tmp/odyssee-chrome
+          DEBUG: pw:browser
         run: |
           npm run dev -- --host 127.0.0.1 --port 5173 --strictPort > /tmp/odyssee-vite.log 2>&1 &
           for attempt in $(seq 1 50); do
@@ -26,7 +36,7 @@ jobs:
             sleep 1
           done
           set -o pipefail
-          npm run test:flow -- http://127.0.0.1:5173 | tee /tmp/odyssee-flow.log
+          npm run test:flow -- http://127.0.0.1:5173 2>&1 | tee /tmp/odyssee-flow.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
