@@ -3,6 +3,35 @@
 Écrit par Claude pour l'équipe et pour toute IA qui reprend le travail (Gemini, etc.).
 **Règle pour qui reprend : ne change pas les décisions de ce document. Exécute la partie opérationnelle, coche, et note ce qui a coincé en bas.**
 
+## 0. REPRISE PAR UN AUTRE AGENT — lire d'abord (mis à jour 6 déc., 1 h 20)
+
+**État exact :**
+- Produit : branche `odyssee` de `andrecng/lille-3d`, déployée en prévisualisation Vercel (protégée) : https://lille-3d-git-odyssee-andre-s-projects-d9b343a8.vercel.app . Boucle complète testée. Ville hors ligne faite au build (72 zones).
+- **Aucun serveur UpCloud n'a été créé.** Tentative de 10 serveurs 64 cœurs refusée : **quota du compte = 32 cœurs au total**, dont ~8 déjà pris par 3 serveurs existants d'André (ne pas y toucher). Les GPU UpCloud sont verrouillés (compte d'essai). Colab : Chrome n'a pas accès au GPU T4 → rendu logiciel trop lent (~2 min/image).
+- Les 6 plans du film **ne sont pas encore rendus.**
+
+**Prochaine action recommandée (la plus rapide) : rendre les plans sur le Mac d'André (vrai GPU).**
+```bash
+git clone --branch odyssee https://github.com/andrecng/lille-3d && cd lille-3d && npm ci
+npm run build && (npx vite preview --port 4173 &) && sleep 3
+node tools/render-film.mjs http://localhost:4173 --fps=30        # 4K par défaut, ~30-60 min ; résultats dans captures/film/*.mp4
+# un seul plan : --only=04-deule-agents   ·  test rapide : --w=1280 --h=720 --fps=10
+```
+Si Chrome n'utilise pas le GPU (vérifier la ligne `[WebGPU]` dans le journal), ajouter `HEADFUL=1` devant la commande.
+
+**Autres options, dans l'ordre :**
+1. Demander au support UpCloud (chat dans le hub) de relever le quota de cœurs (ex. 320) et/ou d'ouvrir les GPU avec les crédits → puis créer jusqu'à 10 serveurs 64 cœurs nommés `odyssee-rendu-01` … `-10`, Ubuntu 24.04, clé SSH `rerun-epopee-prototype`, script d'initialisation :
+   ```
+   #!/bin/bash
+   export SPLITS=2,1,2,2,1,2
+   curl -fsSL https://raw.githubusercontent.com/andrecng/lille-3d/odyssee/ops/upcloud/render-cpu.sh | bash
+   ```
+   Chaque serveur prend son morceau grâce au numéro de son nom. Vidéos sur `http://IP:8090/film/`. Prix vu : 1,857 €/h par serveur 64 cœurs. **Montrer le prix à André et attendre son accord avant Deploy ; supprimer les serveurs après.**
+2. Avec GPU débloqué : `ops/upcloud/setup.sh` (RTX Pro 6000, 1,65 €/h) — appli en streaming + rendus.
+3. Montage du film : section 4 (découpage, textes, direction artistique). Plans au niveau de la rue = les plus « 3D » : garder courts, grain + flou de profondeur + étalonnage chaud.
+
+**Règles :** ne jamais saisir de mot de passe ni payer à la place d'André ; ne pas toucher aux serveurs existants ; ne pas modifier `main` sans vérifier avec la discussion « rendu 3D » (fichiers `facade.js`, `roofs.js`, éclairage).
+
 ---
 
 ## 1. Où on en est
@@ -133,6 +162,7 @@ Questions probables du jury et réponses courtes : *« Les élèves apprennent-i
 
 ## 6. Journal (à compléter par qui reprend)
 
+- **Quota (6 déc., 1 h 20)** : 32 cœurs max sur le compte → impossible de lancer les 10 serveurs 64 cœurs. Rien n'a été créé ni facturé.
 - **Bloqué (6 déc., 0 h 35)** : le compte UpCloud est en essai. Les GPU sont verrouillés tant que le compte n'est pas passé en compte complet avec un paiement d'au moins 50 % du montant demandé par UpCloud. Seul André peut faire ce paiement. Prix vus : RTX Pro 6000 à 1,65 €/h (1 GPU, 16 cœurs, 80 Go). Zone proposée par défaut : FI-HEL2 (Helsinki).
 - [ ] Machine UpCloud créée (type, zone, prix/h) :
 - [ ] `setup.sh` passé sans erreur :
