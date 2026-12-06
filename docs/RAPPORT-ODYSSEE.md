@@ -173,3 +173,19 @@ Questions probables du jury et réponses courtes : *« Les élèves apprennent-i
 - [ ] `odyssee` fusionné dans `main` :
 - [ ] `npm run bench` sur le PC de démo :
 - Problèmes rencontrés :
+
+## 7. Séquences générées avec Higgsfield (budget 20 €)
+
+Rôle : couvrir ce que la 3D ne sait pas faire (l'archive, les élèves, la vraie baignade), pour que le film ne paraisse jamais « jeu vidéo ».
+Règles : 16:9, 5 s par plan, modèle `auto`, générer en 1080p puis `upscale_video` en 4K. Pas de personnes réelles ni de marques. Élèves vus de dos ou visages flous. **Toujours `estimate_video_cost` et montrer le prix à André avant de générer.** Ordre de priorité si le budget manque : H1, H4, H5, H6, H2, H3.
+
+| Plan | Place dans le film | Prompt (anglais, meilleur rendu) |
+| --- | --- | --- |
+| H1 | 0:00-0:05 « 1913. » | Black and white archival film footage from 1913, wide shot inside a textile mill in northern France, long rows of looms, workers seen as silhouettes, dust floating in light beams from tall factory windows, heavy film grain, gate weave and flicker, very slow push-in, no text |
+| H2 | 0:05-0:12 « Pour remplir les usines » | Sepia archival film, 1910s schoolroom, rows of identical wooden desks, children seen from behind writing in unison, arithmetic on a chalkboard, strict symmetry, film grain, static camera, no text |
+| H3 | 0:12-0:22 « Un siècle plus tard, rien n'a changé » | Present-day classroom with the same rigid rows of desks, students seen from behind facing a whiteboard, cold fluorescent light, muted colours, slow lateral dolly, documentary realism, no text, no logos |
+| H4 | 0:22-0:34 « L'IA rédige, calcule, code » | Macro shot of a dark screen where lines of text and code write themselves rapidly, warm golden glow, shallow depth of field, reflections, cinematic, no readable words, no logos |
+| H5 | 1:14-1:28 « Le choix revient aux élèves » | Group of teenagers around a wooden table in a bright modern room, debating with energy, one raises a hand, others hold phones to vote, golden hour light through windows, handheld documentary style, faces softly out of focus, no logos |
+| H6 | 1:28-1:40 « Leur décision change la ville » | People swimming and sitting on a wooden pontoon in a calm urban canal of a northern French brick city on a summer evening, warm golden light, children laughing, documentary realism, slow drone descent, no text |
+
+Montage : H1-H4 puis plan 3D 01 (titre ODYSSÉE) ; H5 entre l'interface du Conseil et le plan 3D 05 ; H6 juste après le plan 3D 05 (la 3D montre le projet, H6 montre la vie qu'il crée).
