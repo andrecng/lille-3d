@@ -70,9 +70,18 @@ export async function runFilm(params) {
     show(`${shot.id} · chargement de la ville…`);
     L.setTime(shot.time);
     L.ody.setBeacons(!!shot.beacons);
-    const center = shot.stage ? L.ody.stage(shot.stage.quest, shot.stage) : null;
-    const path = cameraPath(shot, frames, center);
     const go = (c) => { L.cam = c; L.teleport(c.look[0], c.look[2]); };
+    let center = null;
+    if (shot.stage) {
+      // The quest beacon snaps onto the river bank once its zone has loaded: go there, let it snap, then stage.
+      const first = L.ody.stage(shot.stage.quest, shot.stage);
+      go({ eye: [first.x, 60, first.z + 60], look: [first.x, 0, first.z], fov: 45 });
+      for (let i = 0; i < 90; i++) L.step(1 / 30);
+      await settle(60000);
+      for (let i = 0; i < 60; i++) { L.step(1 / 30); await sleep(20); }
+      center = L.ody.stage(shot.stage.quest, shot.stage);
+    }
+    const path = cameraPath(shot, frames, center);
     go(path[0]);
     for (let i = 0; i < 20; i++) L.step(1 / FPS);
     await settle(120000);
