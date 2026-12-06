@@ -1,0 +1,19 @@
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at top, #16244a, #070d1f 70%); color: #f3efe6; font-family: "Inter", system-ui, -apple-system, sans-serif; }
+#app { max-width: 520px; margin: 0 auto; padding: 24px 18px 40px; }
+h1 { font-family: "Fraunces", Georgia, serif; font-size: 26px; line-height: 1.2; margin: 6px 0 18px; }
+h2 { font-size: 15px; color: #e8c478; margin: 22px 0 10px; }
+h2 small { color: #b8bfd0; font-weight: 400; }
+.kicker { margin: 0; color: #e8c478; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.list { display: flex; flex-direction: column; gap: 10px; }
+.pick { text-align: left; padding: 14px; border-radius: 16px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: inherit; font: inherit; display: flex; flex-direction: column; gap: 4px; }
+.pick b { font-size: 16px; }
+.pick span { font-size: 13px; color: #b8bfd0; line-height: 1.35; }
+.pick.on { border-color: #e8c478; background: rgba(232,196,120,.16); }
+textarea { width: 100%; border-radius: 14px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: inherit; font: inherit; font-size: 16px; padding: 12px; }
+.send { width: 100%; margin-top: 18px; padding: 18px; border-radius: 999px; border: 0; background: #e8c478; color: #1a1408; font: 700 18px/1 inherit; }
+.send:disabled { opacity: .4; }
+.msg { color: #f0a39c; text-align: center; }
+.done { text-align: center; padding-top: 30vh; }

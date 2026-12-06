@@ -24,14 +24,19 @@ import { drawMapCanvas, findNearestStreetName } from "./minimap.js";
 import { TrafficManager } from "./traffic.js";
 import { SHOTS, shotCamera } from "./shots.js";
 import { createChunkClient } from "./chunkClient.js";
-import { createPerfMonitor } from "./perf.js";
+import { initOdyssee } from "./odyssee/index.js";
+import { createPerfMonitor } from "./odyssee/perf.js";
 
 // Capture mode: ?shot=<name> pins the camera, ?hud=0 hides the interface
 const urlParams = new URLSearchParams(location.search);
 const SHOT = SHOTS[urlParams.get("shot")] ? shotCamera(SHOTS[urlParams.get("shot")]) : null;
 if (urlParams.get("hud") === "0") document.body.classList.add("no-hud");
+// Odyssée is the default; ?libre=1 brings back the open-world toys (car, traffic, time button).
+const ODYSSEE = urlParams.get("libre") !== "1";
+if (ODYSSEE) document.body.classList.add("odyssee");
+// ?render=1: no animation loop, frames are stepped from outside (tools/render-video.mjs) with a fixed dt.
+const RENDER_MODE = urlParams.get("render") === "1";
 window.__lille = { frames: 0, chunks: 0, centralChunk: false };
-const perfMonitor = urlParams.get("perf") === "1" ? createPerfMonitor(window.__lille) : null;
 
 // --- Renderer & Scene (three.js WebGPU, WebGL2 fallback) ---
 const canvas = document.getElementById("app-canvas");
@@ -42,6 +47,7 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 const dynRes = createDynamicResolution({
   quality,
   apply: (pr) => {
+    if (RENDER_MODE) pr = 1; // the video sets the canvas size itself
     renderer.setPixelRatio(pr);
     renderer.setSize(window.innerWidth, window.innerHeight);
   },
@@ -77,8 +83,9 @@ scene.add(character.root);
 
 const car = createCarMesh();
 scene.add(car.root);
+car.root.visible = !ODYSSEE;
 
-const traffic = new TrafficManager(scene, 16);
+const traffic = new TrafficManager(scene, ODYSSEE ? 0 : 16);
 
 const player = {
   x: SHOT ? SHOT.eye.x : -6, // start on the square, south of the fountain
@@ -124,8 +131,9 @@ const loadedChunks = new Map();
 const claimedBuildingIds = new Set(); // ways shared by two chunks are built once
 const pendingChunks = new Set();
 const failedChunks = new Map();
-const STREAM_RADIUS = 1;
-const UNLOAD_RADIUS = 2;
+// ?stream=N widens the loaded area (the 4K video flies high and sees far); 1 keeps the live demo light.
+const STREAM_RADIUS = Math.max(1, Math.min(4, Number(urlParams.get("stream")) || 1));
+const UNLOAD_RADIUS = STREAM_RADIUS + 1;
 const MAX_CONCURRENT_FETCHES = 2;
 let activeFetches = 0;
 let currentChunkKey = "";
@@ -372,6 +380,7 @@ function isJump() {
 }
 
 function toggleCar() {
+  if (ODYSSEE) return;
   if (player.inCar) {
     player.inCar = false;
     player.x = carState.x - Math.cos(carState.yaw) * 2.3;
@@ -391,7 +400,7 @@ function toggleCar() {
 }
 
 function summonCar() {
-  if (player.inCar) return;
+  if (player.inCar || ODYSSEE) return;
   carState.x = player.x - Math.sin(camState.yaw) * 3.6;
   carState.z = player.z - Math.cos(camState.yaw) * 3.6;
   carState.yaw = player.yaw;
@@ -486,6 +495,22 @@ window.addEventListener("resize", () => {
   lighting.cameraChanged();
 });
 
+// --- Odyssée: quests, agents, Council, consequences ---
+const ody = initOdyssee({
+  scene,
+  player,
+  teleportToXZ,
+  onFlightChange: (on) => document.body.classList.toggle("flying", on),
+});
+const perf = createPerfMonitor({ renderer, enabled: urlParams.get("perf") === "1" });
+window.__lille.ody = ody;
+window.__lille.teleport = (x, z) => teleportToXZ(x, z);
+window.__lille.setTime = (t) => {
+  tod.set(t);
+  applyTime();
+  atmosphere.update(0, tod.params, true);
+};
+
 // Initial chunk stream
 pumpChunkStreaming(true);
 setInterval(() => pumpChunkStreaming(false), 1200);
@@ -506,7 +531,7 @@ function tick(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
 
-  dynRes.tick((now - lastFrameAt) / 1000);
+  if (!RENDER_MODE) dynRes.tick((now - lastFrameAt) / 1000);
   lastFrameAt = now;
   fpsFrames++;
   fpsAccum += dt;
@@ -517,9 +542,11 @@ function tick(now) {
   }
 
   // Update AI Traffic
-  traffic.update(dt, loadedChunks, player.x, player.z);
+  if (!ODYSSEE) traffic.update(dt, loadedChunks, player.x, player.z);
 
-  if (player.inCar) {
+  if (ody.flying) {
+    // The cinematic flight drives the camera (below); no walking meanwhile.
+  } else if (player.inCar) {
     const accel = 25;
     const brake = 36;
     const maxSpeed = 36;
@@ -640,7 +667,7 @@ function tick(now) {
 
   // --- GTA Multi-Mode Camera + Wall Collision ---
   const mode = CAMERA_MODES[camModeIndex].id;
-  character.root.visible = !player.inCar && mode !== "first";
+  character.root.visible = !player.inCar && mode !== "first" && !ody.flying;
 
   if (mode === "first") {
     const eyeY = player.inCar ? 1.28 : player.y + 1.68;
@@ -703,6 +730,9 @@ function tick(now) {
     camera.lookAt(camState.smoothLook);
   }
 
+  // Odyssée after the regular camera: the flight, when active, takes the camera over.
+  ody.update(dt, camera);
+
   // Update street name every 0.35s
   streetTimer += dt;
   if (streetTimer >= 0.35) {
@@ -752,6 +782,14 @@ function tick(now) {
     camera.position.set(SHOT.eye.x, SHOT.eye.y, SHOT.eye.z);
     camera.lookAt(SHOT.look.x, SHOT.look.y, SHOT.look.z);
   }
+  // Film shots (tools/render-film.mjs) pin the camera: { eye:[x,y,z], look:[x,y,z], fov }.
+  const film = window.__lille.cam;
+  if (film) {
+    character.root.visible = false;
+    if (camera.fov !== film.fov) { camera.fov = film.fov; camera.updateProjectionMatrix(); }
+    camera.position.set(film.eye[0], film.eye[1], film.eye[2]);
+    camera.lookAt(film.look[0], film.look[1], film.look[2]);
+  }
   atmosphere.dome.position.copy(camera.position);
   if (camera.fov !== lastFov) {
     lastFov = camera.fov;
@@ -760,12 +798,32 @@ function tick(now) {
   window.__lille.frames++;
   window.__lille.chunks = loadedChunks.size;
   window.__lille.centralChunk = loadedChunks.has("0,0");
+  window.__lille.pending = pendingChunks.size;
   window.__lille.pos = [player.x, player.z, player.inCar];
   window.__lille.pr = renderer.getPixelRatio();
 
   lighting.beforeRender();
   post.render();
-  perfMonitor?.(now, renderer);
+  perf.frame(now, loadedChunks.size);
 }
 
-renderer.setAnimationLoop(tick);
+if (RENDER_MODE) {
+  // Deterministic stepping for the video: each call advances the world by exactly dt seconds.
+  let simNow = performance.now();
+  window.__lille.step = (stepDt = 1 / 60) => {
+    simNow += stepDt * 1000;
+    tick(simNow);
+    return window.__lille.frames;
+  };
+  window.__lille.setSize = (w, h) => {
+    renderer.setPixelRatio(1);
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    lighting.cameraChanged();
+  };
+  window.__lille.ready = true;
+  if (urlParams.get("film") === "1") import("./film.js").then((m) => m.runFilm(urlParams));
+} else {
+  renderer.setAnimationLoop(tick);
+}
