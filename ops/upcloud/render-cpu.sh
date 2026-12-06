@@ -18,6 +18,16 @@ nohup npx vite preview --host 127.0.0.1 --port 4173 --strictPort > /var/log/odys
 mkdir -p captures/film && (cd captures && nohup python3 -m http.server 8090 >/dev/null 2>&1 &)
 sleep 5
 echo "== $CORES cœurs, $WORKERS Chrome en parallèle, ${W}x${H} @ ${FPS} i/s"
+# Plusieurs serveurs créés d'un coup (hostname terminé par -1, -2, …) : PER_SHOT=2 → le serveur n rend la tranche
+# ((n-1) % 2) du plan n° ((n-1) / 2). 12 serveurs = 6 plans × 2 tranches.
+N="$(hostname | grep -oE '[0-9]+$' || true)"
+if [ -n "${PER_SHOT:-}" ] && [ -n "$N" ] && [ -z "${SHOTS:-}" ]; then
+  IDX=$(( N - 1 ))
+  SHOTS="$(node -e "const s=JSON.parse(require('fs').readFileSync('tools/film-shots.json')).shots; console.log(s[Math.floor($IDX/$PER_SHOT)]?.id||'')")"
+  SEGMENT="$(( IDX % PER_SHOT ))/$PER_SHOT"
+  [ -n "$SHOTS" ] || { echo "rien à rendre pour le serveur $N"; exit 0; }
+  echo "== serveur $N : $SHOTS, tranche $SEGMENT"
+fi
 # SHOTS="01-aube-grandplace 03-balises-crepuscule" : ce serveur ne rend que ces plans (un serveur par plan = plus vite).
 SHOTS="${SHOTS:-}"
 [ -n "$SHOTS" ] || SHOTS="$(node -e "console.log(JSON.parse(require('fs').readFileSync('tools/film-shots.json')).shots.map(s=>s.id).join(' '))")"
