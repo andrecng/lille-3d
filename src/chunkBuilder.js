@@ -464,6 +464,60 @@ function buildGoddessColumn(pts, stoneOut, goldOut) {
   goldOut.push(...gold);
 }
 
+
+// La Voix du Nord: a stepped Flemish gable on the façade that faces the square, crowned by the gilded Three Graces.
+const GRAND_PLACE = latLonToXZ(50.6366, 3.0631);
+function buildSteppedGable(pts, eave, stoneOut, goldOut) {
+  let best = null;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length];
+    const len = Math.hypot(b.x - a.x, b.z - a.z);
+    if (len < 8) continue;
+    const d = Math.hypot((a.x + b.x) / 2 - GRAND_PLACE.x, (a.z + b.z) / 2 - GRAND_PLACE.z);
+    if (!best || d < best.d) best = { a, b, len, d };
+  }
+  if (!best) return;
+  const { a, b, len } = best;
+  const ux = (b.x - a.x) / len, uz = (b.z - a.z) / len;
+  const angle = Math.atan2(-uz, ux);
+  // Central stepped gable rising above the façade, about a third of its width (as on the real building).
+  const steps = 6, rise = 16, width = Math.min(len * 0.42, 18);
+  for (let s = 0; s < steps; s++) {
+    const w = width * (1 - (s / steps) * 0.8);
+    const h = rise / steps;
+    const box = new THREE.BoxGeometry(w, h, 0.9);
+    box.rotateY(angle);
+    box.translate((a.x + b.x) / 2, eave + h * (s + 0.5), (a.z + b.z) / 2);
+    stoneOut.push(box.toNonIndexed());
+    const cap = new THREE.BoxGeometry(w + 0.3, 0.25, 1.1); // coping on each step
+    cap.rotateY(angle);
+    cap.translate((a.x + b.x) / 2, eave + h * (s + 1), (a.z + b.z) / 2);
+    stoneOut.push(cap.toNonIndexed());
+  }
+  // Three Graces: three gilded figures back to back on a drum.
+  const top = eave + rise;
+  const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
+  const drum = new THREE.CylinderGeometry(0.9, 1.0, 0.8, 16);
+  drum.translate(mx, top + 0.4, mz);
+  stoneOut.push(drum.toNonIndexed());
+  for (let k = 0; k < 3; k++) {
+    const t = (k / 3) * Math.PI * 2;
+    const ox = Math.cos(t) * 0.35, oz = Math.sin(t) * 0.35;
+    const robe = new THREE.CylinderGeometry(0.16, 0.34, 2.0, 12);
+    robe.translate(mx + ox, top + 1.8, mz + oz);
+    const head = new THREE.SphereGeometry(0.16, 12, 8);
+    head.translate(mx + ox, top + 3.0, mz + oz);
+    const arm = new THREE.CylinderGeometry(0.05, 0.06, 1.0, 6);
+    arm.rotateZ(0.35);
+    arm.rotateY(t);
+    arm.translate(mx + ox * 0.6, top + 3.2, mz + oz * 0.6);
+    goldOut.push(robe.toNonIndexed(), head.toNonIndexed(), arm.toNonIndexed());
+  }
+  const star = new THREE.SphereGeometry(0.35, 12, 8); // the star the Graces lift
+  star.translate(mx, top + 3.75, mz);
+  goldOut.push(star.toNonIndexed());
+}
+
 // Built a slice at a time: after `budgetMs` of work it hands the frame back to the renderer, so streaming a new
 // part of the city never freezes the game.
 export async function buildChunkMesh(osmData, materials, claimIds = null, budgetMs = 6) {
@@ -577,8 +631,12 @@ export async function buildChunkMesh(osmData, materials, claimIds = null, budget
     if (monument) vol.flat = true;
     // Flemish brick and carved stone with slate roofs: the Vieille Bourse and the Chamber of Commerce.
     if (/Vieille Bourse|Chambre de Commerce/i.test(landmark)) {
-      vol.meta.seed = 0.86 + hash01(b.id, 3) * 0.1;
+      vol.meta.seed = 0.74 + hash01(b.id, 3) * 0.09; // red Flemish brick
       vol.roofMat = "slate";
+    }
+    if (/Voix du Nord/i.test(landmark) && !v.isPart) {
+      vol.meta.seed = 0.5; // white stone
+      buildSteppedGable(ptsXZ, vol.eave, monumentStone, monumentGold);
     }
     const built = buildBuildingParts(ptsXZ, holesXZ, vol, style);
     if (!built) continue;

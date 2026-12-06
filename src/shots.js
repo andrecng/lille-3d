@@ -6,6 +6,7 @@ export const SHOTS = {
   grandplace: { lat: 50.63688, lon: 3.06326, h: 1.7, heading: 60, pitch: 8, fov: 62 },
   bourse: { lat: 50.6369, lon: 3.06345, h: 1.7, heading: 95, pitch: 7, fov: 62 },
   rue: { lat: 50.63718, lon: 3.06282, h: 1.7, heading: 307, pitch: 4, fov: 62 },
+  voixdunord: { lat: 50.63662, lon: 3.06352, h: 1.7, heading: 128, pitch: 20, fov: 62 },
   drone: { lat: 50.6352, lon: 3.0616, h: 85, target: { lat: 50.6372, lon: 3.0638, h: 0 }, fov: 50 },
 };
 
