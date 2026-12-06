@@ -3,6 +3,8 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { latLonToXZ } from "./coords.js";
 import { buildHippedRoof, roofsReady } from "./roofs.js";
 
+import { BOURSE_PARTS, VOIX_EAVE, buildOldExchange, buildVoixDuNord, buildCommerceBelfry, buildGoddess, buildBasinRim } from "./grandPlace.js";
+
 export { roofsReady };
 
 const LEVEL = 3.2; // metres per storey
@@ -175,6 +177,7 @@ function buildWallBand(pts, yBottom, yTop, tileW, tileH, meta = null) {
     geo.setAttribute("aSeed", new THREE.Float32BufferAttribute(new Float32Array(n).fill(meta.seed), 1));
     geo.setAttribute("aEave", new THREE.Float32BufferAttribute(new Float32Array(n).fill(meta.eave), 1));
     geo.setAttribute("aShop", new THREE.Float32BufferAttribute(new Float32Array(n).fill(meta.shop), 1));
+    geo.setAttribute("aHistoric", new THREE.Float32BufferAttribute(new Float32Array(n).fill(meta.historic), 1));
   }
   geo.setIndex(indices);
   return geo;
@@ -416,6 +419,8 @@ function buildKerbs(pointsXZ, width, yRoad, nearJunction) {
   return geo;
 }
 
+
+// --- Landmarks of the Grand'Place, drawn by hand where OSM only gives a footprint ---
 // Built a slice at a time: after `budgetMs` of work it hands the frame back to the renderer, so streaming a new
 // part of the city never freezes the game.
 export async function buildChunkMesh(osmData, materials, claimIds = null, budgetMs = 6) {
@@ -448,6 +453,16 @@ export async function buildChunkMesh(osmData, materials, claimIds = null, budget
   const pedRoads = [];
   const parkGeos = [];
   const waterGeos = [];
+  const plazaGeos = [];
+  const monumentStone = [];
+  const monumentGold = [];
+  const monumentBronze = [];
+  const basinWater = [];
+  const heritageWalls = [];
+  const heritageDark = [];
+  const voiceSign = [];
+  const heritage = { walls: heritageWalls, stone: monumentStone, gold: monumentGold,
+    slate: slateRoofs, brick: chimneys, dormers: dormerFronts, dark: heritageDark, sign: voiceSign };
 
   const treePositions = [];
   const lampPositions = [];
@@ -468,6 +483,13 @@ export async function buildChunkMesh(osmData, materials, claimIds = null, budget
     volumes.push({ src: b, pts, isPart: false, hidden: hasParts });
   }
   volumes.push(...partVols);
+  // Parts (towers, wings) inherit the name of the landmark they belong to, so its look applies to all of it.
+  const landmarkOutlines = volumes.filter((v) => !v.isPart && /Vieille Bourse|Chambre de Commerce/i.test(v.src.tags.name || ""));
+  partVols.forEach((v, i) => {
+    const c = partCentroids[i];
+    const owner = landmarkOutlines.find((o) => pointInPts(c.x, c.z, o.pts));
+    if (owner) v.landmark = owner.src.tags.name;
+  });
 
   for (const v of volumes) {
     await breathe();
@@ -494,9 +516,29 @@ export async function buildChunkMesh(osmData, materials, claimIds = null, budget
       colliders.push({ minX, maxX, minZ, maxZ, pts: ptsXZ });
       minimapBuildings.push(ptsXZ);
     }
-    if (v.hidden) continue;
+    const landmark = b.tags.name || v.landmark || "";
+    if (!v.isPart && /Vieille Bourse/i.test(landmark)) {
+      buildOldExchange(ptsXZ, holesXZ, heritage);
+      continue;
+    }
+    if (v.hidden || (v.isPart && BOURSE_PARTS.has(b.id))) continue;
+    if (v.isPart && b.id === 1090494484) {
+      buildCommerceBelfry(ptsXZ, heritage);
+      continue;
+    }
+    if (v.isPart && b.id === 1090494485) continue;
+    if (/Colonne de la D[ée]esse/i.test(landmark)) {
+      buildGoddess(ptsXZ, monumentStone, monumentBronze);
+      continue;
+    }
 
     const vol = buildingVolume(b.tags, b.id, area);
+    const voix = !v.isPart && /Voix du Nord/i.test(landmark);
+    if (voix) {
+      vol.eave = VOIX_EAVE - 0.65;
+      vol.flat = true;
+      buildVoixDuNord(ptsXZ, heritage);
+    }
     let style = classifyBuildingStyle(b.tags, vol.eave, b.id);
     // Lille's centre is masonry: glass curtain walls only where OSM says so, or for real office towers.
     const mat = b.tags["building:material"];
@@ -508,9 +550,16 @@ export async function buildChunkMesh(osmData, materials, claimIds = null, budget
       // seeds above 5/7 pick the brick palettes in facade.js
       seed: monument ? 0.6 : brickTagged ? 0.72 + hash01(b.id, 11) * 0.27 : hash01(b.id, 11),
       eave: monument ? 0 : vol.eave,
+      historic: !monument && !v.isPart && minX < 101 && maxX > -75 && minZ < 72 && maxZ > -76 ? 1 : 0,
       shop: !monument && vol.minH < 0.5 && vol.eave >= 7 && (b.tags.building === "retail" || b.tags.shop || hash01(b.id, 5) < 0.8) ? 1 : 0,
     };
     if (monument) vol.flat = true;
+    // Flemish brick and carved stone with slate roofs: the Vieille Bourse and the Chamber of Commerce.
+    if (/Vieille Bourse|Chambre de Commerce/i.test(landmark)) {
+      vol.meta.seed = 0.74 + hash01(b.id, 3) * 0.09; // red Flemish brick
+      vol.roofMat = "slate";
+    }
+    if (voix) vol.meta.seed = 0.5;
     const built = buildBuildingParts(ptsXZ, holesXZ, vol, style);
     if (!built) continue;
 
@@ -685,7 +734,7 @@ export async function buildChunkMesh(osmData, materials, claimIds = null, budget
       uvA[i * 2 + 1] = pos.getZ(i) / 7.5;
     }
     geo.setAttribute("uv", new THREE.BufferAttribute(uvA, 2));
-    pedRoads.push(geo.toNonIndexed());
+    plazaGeos.push(geo.toNonIndexed());
   }
 
   for (const w of osmData.waters) {
@@ -694,7 +743,7 @@ export async function buildChunkMesh(osmData, materials, claimIds = null, budget
     // Small waters in town are fountain basins: water raised in a 45 cm stone rim.
     const basin = area < 3000 && (osmData.plazas || []).length > 0;
     const geo = buildFlatPolygon(ptsXZ, basin ? 0.34 : 0.06);
-    if (geo) waterGeos.push(geo);
+    if (geo) (basin ? basinWater : waterGeos).push(geo);
     if (basin) {
       // the basin blocks walkers and cars like a wall
       let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
@@ -703,10 +752,7 @@ export async function buildChunkMesh(osmData, materials, claimIds = null, budget
         minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z);
       }
       colliders.push({ minX, maxX, minZ, maxZ, pts: ptsXZ });
-      const rim = buildWallBand(ptsXZ, 0, 0.45, 1, 1);
-      if (rim) kerbs.push(rim);
-      const lip = buildKerbs([...ptsXZ, ptsXZ[0]], 0, 0.3, () => false);
-      if (lip) kerbs.push(lip);
+      buildBasinRim(ptsXZ, monumentStone);
     }
   }
 
@@ -720,6 +766,9 @@ export async function buildChunkMesh(osmData, materials, claimIds = null, budget
     group.add(mesh);
   };
 
+  addMerged(heritageWalls, materials.heritageMat, true, true);
+  addMerged(heritageDark, materials.bollardMat, true, true);
+  addMerged(voiceSign, materials.voiceSignMat, false, true);
   addMerged(facadeWalls, materials.facadeMat, true, true);
   addMerged(brickWalls, materials.brickMat, true, true);
   addMerged(stoneWalls, materials.stoneMat, true, true);
@@ -733,6 +782,11 @@ export async function buildChunkMesh(osmData, materials, claimIds = null, budget
   addMerged(chimneys, materials.chimneyMat, true, true);
   addMerged(carRoads, materials.roadMat, false, true);
   addMerged(pedRoads, materials.pedestrianMat, false, true);
+  addMerged(plazaGeos, materials.plazaMat, false, true);
+  addMerged(monumentStone, materials.monumentStoneMat, true, true);
+  addMerged(monumentGold, materials.goldMat, true, true);
+  addMerged(monumentBronze, materials.bronzeMat, true, true);
+  addMerged(basinWater, materials.basinMat, false, false);
   addMerged(parkGeos, materials.parkMat, false, true);
   addMerged(waterGeos, materials.waterMat, false, false);
 

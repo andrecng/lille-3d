@@ -1,5 +1,7 @@
 import * as THREE from "three/webgpu";
 import { createFacadeMaterial } from "./facade.js";
+import { createHeritageMaterial } from "./heritageMaterial.js";
+import { createBasinWater, createGranite } from "./squareMaterials.js";
 
 function mulberry(seed) {
   let a = seed >>> 0;
@@ -132,6 +134,7 @@ function drawRealisticFacade(ctx, w, h, palette) {
 export function createCityMaterials({ noiseTexture, interiors = true } = {}) {
   const facade = createFacadeMaterial({ noiseTexture, interiors });
   const facadeMat = facade.material;
+  const heritageMat = createHeritageMaterial(noiseTexture);
   // Shared bump map (recessed windows + protruding ledges)
   const facadeBump = makeCanvasTexture(
     512,
@@ -705,6 +708,28 @@ export function createCityMaterials({ noiseTexture, interiors = true } = {}) {
     metalness: 0.0,
   });
 
+  const plazaMat = createGranite(noiseTexture);
+  const basinMat = createBasinWater();
+  const monumentStoneMat = new THREE.MeshStandardMaterial({ color: 0xbfb5a4, roughness: 0.86 });
+  const bronzeMat = new THREE.MeshStandardMaterial({ color: 0x45473c, roughness: 0.46, metalness: 0.74 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xd8a640, roughness: 0.28, metalness: 0.95, emissive: 0x2a1a00, emissiveIntensity: 0.4 });
+
+  const voiceSignTexture = makeCanvasTexture(1024, 64, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    ctx.font = "bold 52px Georgia";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const ink = ctx.createLinearGradient(0, 9, 0, h - 4);
+    ink.addColorStop(0, "#373c3b");
+    ink.addColorStop(0.52, "#697575");
+    ink.addColorStop(1, "#272c2a");
+    ctx.fillStyle = "#282c29";
+    ctx.fillText("L A   V O I X   D U   N O R D", w / 2 + 3, h / 2 + 3);
+    ctx.fillStyle = ink;
+    ctx.fillText("L A   V O I X   D U   N O R D", w / 2, h / 2);
+  });
+  const voiceSignMat = new THREE.MeshStandardMaterial({ map: voiceSignTexture, alphaTest: 0.45, roughness: 0.45, metalness: 0.35 });
+
   const parkMat = new THREE.MeshStandardMaterial({
     color: 0x3f6b3c,
     roughness: 0.96,
@@ -747,6 +772,8 @@ export function createCityMaterials({ noiseTexture, interiors = true } = {}) {
 
   return {
     facadeMat,
+    heritageMat,
+    voiceSignMat,
     brickMat,
     stoneMat,
     ochreMat,
@@ -759,6 +786,11 @@ export function createCityMaterials({ noiseTexture, interiors = true } = {}) {
     chimneyMat,
     roadMat,
     pedestrianMat,
+    plazaMat,
+    basinMat,
+    bronzeMat,
+    monumentStoneMat,
+    goldMat,
     parkMat,
     waterMat,
     groundMat,

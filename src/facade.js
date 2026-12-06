@@ -1,9 +1,10 @@
 // One procedural façade material for every masonry building in Lille.
 //
-// Walls carry their UVs in metres (u along the wall, v = height) and three per-building attributes:
+// Walls carry their UVs in metres (u along the wall, v = height) and per-building attributes:
 //   aSeed  0..1, picks the palette, the window rhythm and the shopfront colours
 //   aEave  height of the eave, where the cornice runs (0 = monument: dressed stone, no openings)
 //   aShop  1 when the ground floor is a shop
+//   aHistoric  1 on houses around the Grand'Place
 //
 // Openings are not painted on: each window is a box cut 16 cm into the wall (parallax), with the glass at the
 // back of the reveal, and behind the glass a room 4 m deep (interior mapping: back wall, side walls, floor,
@@ -12,7 +13,7 @@
 import * as THREE from "three/webgpu";
 import {
   attribute, uv, vec2, vec3, float, floor, fract, abs, step, smoothstep, mix, hash, texture, max, min,
-  uniform, dot, normalize, cameraPosition, positionWorld, normalWorld, select, exp,
+  uniform, dot, normalize, cameraPosition, positionWorld, normalWorld, select, exp, fwidth,
 } from "three/tsl";
 
 const lin = (hex) => {
@@ -37,6 +38,7 @@ export function createFacadeMaterial({ noiseTexture, interiors = true }) {
   const seed = attribute("aSeed", "float");
   const eave = attribute("aEave", "float");
   const shop = attribute("aShop", "float");
+  const historic = attribute("aHistoric", "float");
   const u = uv().x;
   const v = uv().y;
   const noise = texture(noiseTexture);
@@ -60,17 +62,25 @@ export function createFacadeMaterial({ noiseTexture, interiors = true }) {
   const frameCol = mix(lin(0xeeebe4), lin(0x2a3832), step(0.84, s2));
   const shopCol = pickFrom([lin(0x1d2a24), lin(0x3a1c1f), lin(0x1f2633), lin(0x2a2724), lin(0x5e4e3b)], s3);
   const bay = mix(float(2.35), float(3.05), s2);
-  const hw = mix(float(0.52), float(0.62), s3);
+  const hw = mix(float(0.49), float(0.67), s3);
+  const ground = mix(GROUND, mix(3.2, 4.12, s3), historic);
+  const storeys = max(1, eave.sub(ground).div(FLOOR).round());
+  const floorH = mix(FLOOR, eave.sub(ground).div(storeys).clamp(2.55, 3.8), historic);
+  const apex = mix(2.9, mix(2.52, 2.92, s2), historic);
+  const spring = apex.sub(historic.mul(mix(0.05, 0.27, s3)));
+  const iron = lin(0x282925);
   const isMonument = step(eave, 4.0);
 
   // --- where the openings are, for any (uu, vv) on the wall plane -------------------------------------------------
   const openings = (uu, vv) => {
     const bx = fract(uu.div(bay)).sub(0.5).mul(bay);
-    const fy = fract(vv.sub(GROUND).div(FLOOR)).mul(FLOOR);
-    const upper = step(GROUND, vv).mul(step(vv, eave.sub(0.7)));
-    const win = step(abs(bx), hw).mul(step(0.75, fy)).mul(step(fy, 2.9)).mul(upper);
-    const low = step(vv, GROUND).mul(isMonument.oneMinus());
-    const shopWin = step(abs(bx), bay.mul(0.4)).mul(step(0.35, vv)).mul(step(vv, 2.85)).mul(shop).mul(low);
+    const fy = fract(vv.sub(ground).div(floorH)).mul(FLOOR);
+    const upper = step(ground, vv).mul(step(vv, eave.sub(0.62)));
+    const span = abs(bx).div(hw);
+    const arch = apex.sub(span.mul(span).mul(apex.sub(spring)));
+    const win = step(abs(bx), hw).mul(step(0.75, fy)).mul(step(fy, arch)).mul(upper);
+    const low = step(vv, ground).mul(isMonument.oneMinus());
+    const shopWin = step(abs(bx), bay.mul(0.4)).mul(step(0.35, vv)).mul(step(vv, ground.sub(0.68))).mul(shop).mul(low);
     const gWin = step(abs(bx), hw).mul(step(1.0, vv)).mul(step(vv, 3.1)).mul(shop.oneMinus()).mul(low);
     return { bx, fy, upper, win, shopWin, gWin, any: max(max(win, shopWin), gWin) };
   };
@@ -93,10 +103,10 @@ export function createFacadeMaterial({ noiseTexture, interiors = true }) {
   const seeReveal = surf.any.mul(back.any.oneMinus());
 
   // --- the room behind the glass (interior mapping) --------------------------------------------------------------
-  const isLow = step(gv, GROUND);
+  const isLow = step(gv, ground);
   const cellU0 = floor(gu.div(bay)).mul(bay);
-  const cellV0 = mix(floor(gv.sub(GROUND).div(FLOOR)).mul(FLOOR).add(GROUND), float(0), isLow);
-  const cellH = mix(float(FLOOR), float(GROUND), isLow);
+  const cellV0 = mix(floor(gv.sub(ground).div(floorH)).mul(floorH).add(ground), float(0), isLow);
+  const cellH = mix(floorH, ground, isLow);
   const px = gu.sub(cellU0);
   const py = gv.sub(cellV0);
   const rx = vt.negate();
@@ -135,7 +145,10 @@ export function createFacadeMaterial({ noiseTexture, interiors = true }) {
   // --- masonry ---------------------------------------------------------------------------------------------------
   const row = floor(v.div(0.075));
   const bk = u.add(fract(row.mul(0.5)).mul(0.22)).div(0.22);
-  const mortar = max(step(0.93, fract(bk)), step(0.86, fract(v.div(0.075))));
+  const brickV = v.div(0.075);
+  const footprint = max(fwidth(bk), fwidth(brickV));
+  const mortar = max(step(0.93, fract(bk)), step(0.86, fract(brickV)))
+    .mul(smoothstep(0.20, 1.0, footprint).oneMinus());
   const brickTint = hash(floor(bk).add(row.mul(57)).add(seed.mul(911))).sub(0.5).mul(0.22).add(1);
   const brickCol = mix(wall.mul(brickTint), lin(0xb6aa98), mortar.mul(0.85));
   const masonry = mix(wall, brickCol, isBrick);
@@ -143,8 +156,8 @@ export function createFacadeMaterial({ noiseTexture, interiors = true }) {
   const fy = surf.fy;
   const band = step(fy, 0.16).mul(surf.upper).mul(step(0.5, isBrick.add(s2.mul(0.8))));
   const surround = step(abs(surf.bx), hw.add(0.14)).mul(step(0.62, fy)).mul(step(fy, 3.04)).mul(surf.upper).mul(surf.win.oneMinus());
-  const fascia = step(2.95, v).mul(step(v, 3.45)).mul(shop).mul(step(v, GROUND)).mul(isMonument.oneMinus());
-  const pilaster = shop.mul(step(v, GROUND)).mul(isMonument.oneMinus()).mul(fascia.oneMinus());
+  const fascia = step(ground.sub(0.59), v).mul(step(v, ground.sub(0.1))).mul(shop).mul(isMonument.oneMinus());
+  const pilaster = shop.mul(step(v, ground)).mul(isMonument.oneMinus()).mul(fascia.oneMinus());
   const cornice = step(eave.sub(0.5), v);
 
   let col = masonry;
@@ -183,6 +196,11 @@ export function createFacadeMaterial({ noiseTexture, interiors = true }) {
   diffuse = mix(diffuse, revealCol, seeReveal);
   diffuse = mix(diffuse, mix(glassBase, curtainCol.mul(0.55), curtained.mul(0.7)), seeGlass);
   diffuse = mix(diffuse, mix(frameCol, shopCol, back.shopWin), bars.mul(seeGlass));
+  const guard = step(0.55, s2).mul(historic).mul(surf.upper).mul(step(abs(surf.bx), hw.add(0.09)))
+    .mul(step(0.68, fy)).mul(step(fy, 1.23));
+  const railLine = max(step(0.94, fract(surf.bx.mul(9))), step(1.16, fy));
+  const railLod = smoothstep(0.03, 0.15, fwidth(u)).oneMinus();
+  diffuse = mix(diffuse, iron, guard.mul(railLine).mul(railLod));
 
   // Light from inside: dim daylight rooms, lit rooms at night.
   const dayIn = lamps.oneMinus().mul(0.16).add(0.015);
