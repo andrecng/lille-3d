@@ -1,0 +1,38 @@
+name: Parcours Social Odyssée
+on:
+  push:
+    branches: [codex/social-flow-evidence]
+    paths: [.github/workflows/social-flow.yml]
+permissions:
+  contents: read
+jobs:
+  flow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 37d3e1febc6aa9f6714c8171ae46373c4451d55b
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Tester le parcours sans réseau extérieur
+        run: |
+          npm run dev -- --host 127.0.0.1 --port 5173 --strictPort > /tmp/odyssee-vite.log 2>&1 &
+          for attempt in $(seq 1 50); do
+            if curl -fsS http://127.0.0.1:5173/ -o /dev/null; then break; fi
+            sleep 1
+          done
+          set -o pipefail
+          npm run test:flow -- http://127.0.0.1:5173 | tee /tmp/odyssee-flow.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: odyssee-social-flow
+          path: |
+            captures/flow/
+            /tmp/odyssee-flow.log
+            /tmp/odyssee-vite.log
+          retention-days: 30
