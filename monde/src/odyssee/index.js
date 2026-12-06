@@ -22,7 +22,7 @@ const post = (msg) => window.parent !== window && window.parent.postMessage(msg,
 // One colour for the app's quests: the Odyssée mint.
 DATA.types.odyssee = { label: "Quête", color: "#b0edc4" };
 
-export function initOdyssee({ scene, player, teleportToXZ, onFlightChange }) {
+export function initOdyssee({ scene, player, teleportToXZ, onFlightChange, onToggleMap }) {
   // In the app, the beacons wait for the app's quest list; on its own, the world shows its own quests.
   let beacons = createBeacons({ scene, data: EMBED ? { types: DATA.types, quests: [] } : DATA });
   let highlightId = null;
@@ -182,6 +182,7 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange }) {
       if (m.type === "odyssee:quests" && Array.isArray(m.quests)) setQuests(m.quests);
       else if (m.type === "odyssee:highlight") highlightId = m.id || null;
       else if (m.type === "odyssee:minimap") document.body.classList.toggle("embed-right-hidden", !m.visible);
+      else if (m.type === "odyssee:toggleMap") onToggleMap?.();
       else if (m.type === "odyssee:flyTo") {
         const to = m.id ? beacons.position(m.id) : Number.isFinite(m.lat) ? latLonToXZ(m.lat, m.lng) : null;
         if (to) flyToXZ(to);

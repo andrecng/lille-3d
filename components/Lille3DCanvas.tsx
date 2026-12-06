@@ -940,7 +940,8 @@ export function Lille3DCanvas({
         if (flight.active) return;
         const tag = (e.target as HTMLElement | null)?.tagName;
         if ((e.target as HTMLElement | null)?.closest?.("dialog[open]") || tag === "SELECT" || tag === "INPUT" || tag === "TEXTAREA") return;
-        if (e.code === "KeyM") {
+        if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key?.toLowerCase() === "m") {
+          e.preventDefault();
           setMapOpen((prev) => !prev);
           return;
         }

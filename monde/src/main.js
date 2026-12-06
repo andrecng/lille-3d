@@ -147,6 +147,10 @@ const streamStatusEl = document.getElementById("stream-status");
 const chunkClient = createChunkClient({ materials, claimedBuildingIds, budgetMs: quality.buildBudgetMs });
 console.log(`[stream] chunks built ${chunkClient.usesWorker ? "in a worker" : "on the main thread"}`);
 
+const INITIAL_CHUNKS_TARGET = Math.min(9, (STREAM_RADIUS * 2 + 1) ** 2);
+let worldReadyPosted = false;
+let worldReadyFrames = 0;
+
 function updateStreamStatus() {
   const loaded = loadedChunks.size;
   const pending = pendingChunks.size;
@@ -154,6 +158,17 @@ function updateStreamStatus() {
     streamStatusEl.textContent = `${loaded} zones chargées · streaming ${pending} zone(s) OSM…`;
   } else {
     streamStatusEl.textContent = `${loaded} zones OpenStreetMap actives (tout Lille)`;
+  }
+  if (EMBED && !worldReadyPosted && window.parent !== window) {
+    window.parent.postMessage(
+      {
+        type: "odyssee:progress",
+        loaded,
+        total: INITIAL_CHUNKS_TARGET,
+        centralReady: loadedChunks.has("0,0"),
+      },
+      location.origin
+    );
   }
 }
 
@@ -265,8 +280,10 @@ function setMapModal(open) {
 }
 
 window.addEventListener("keydown", (e) => {
-  if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
-  if (e.code === "KeyM") {
+  if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key?.toLowerCase() === "m") {
+    e.preventDefault();
     setMapModal(!mapModalOpen);
     return;
   }
@@ -510,6 +527,7 @@ const ody = initOdyssee({
   player,
   teleportToXZ,
   onFlightChange: (on) => document.body.classList.toggle("flying", on),
+  onToggleMap: () => setMapModal(!mapModalOpen),
 });
 const perf = createPerfMonitor({ renderer, enabled: urlParams.get("perf") === "1" });
 window.__lille.ody = ody;
@@ -817,6 +835,20 @@ function tick(now) {
 
   lighting.beforeRender();
   post.render();
+  if (
+    EMBED &&
+    !worldReadyPosted &&
+    loadedChunks.has("0,0") &&
+    (loadedChunks.size >= INITIAL_CHUNKS_TARGET || (loadedChunks.size >= 5 && pendingChunks.size === 0))
+  ) {
+    worldReadyFrames++;
+    if (worldReadyFrames >= 3) {
+      worldReadyPosted = true;
+      if (window.parent !== window) {
+        window.parent.postMessage({ type: "odyssee:worldReady" }, location.origin);
+      }
+    }
+  }
   perf.frame(now, loadedChunks.size);
 }
 

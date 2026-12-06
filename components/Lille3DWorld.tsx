@@ -22,6 +22,10 @@ interface Lille3DWorldProps {
 }
 
 const DEULE_ID = "deule-baignable";
+/** Durée minimale d'affichage de l'écran de chargement pour laisser le temps de lire le message. */
+const MIN_SPLASH_MS = 3000;
+/** Garde-fou si les tuiles mettent exceptionnellement longtemps à charger (ex. hors-ligne). */
+const MAX_SPLASH_MS = 12000;
 
 export function Lille3DWorld({
   quests,
@@ -34,6 +38,12 @@ export function Lille3DWorld({
 }: Lille3DWorldProps) {
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const [ready, setReady] = useState(false);
+  const [buildingsReady, setBuildingsReady] = useState(false);
+  const [minTimeElapsed, setMinTimeElapsed] = useState(false);
+  const [chunkProgress, setChunkProgress] = useState<{ loaded: number; total: number }>({
+    loaded: 0,
+    total: 9,
+  });
 
   const questsRef = useRef(quests);
   const onSelectRef = useRef(onSelectQuest);
@@ -60,16 +70,42 @@ export function Lille3DWorld({
     send({ type: "odyssee:quests", quests: list });
   }, [send]);
 
-  // Messages du monde : prêt, entrée dans la zone d'une quête, clic sur « Quête à proximité »
+  // Durée minimale de l'écran d'accueil + garde-fou maximum
+  useEffect(() => {
+    const minTimer = window.setTimeout(() => setMinTimeElapsed(true), MIN_SPLASH_MS);
+    const maxTimer = window.setTimeout(() => {
+      setBuildingsReady(true);
+      setMinTimeElapsed(true);
+    }, MAX_SPLASH_MS);
+    return () => {
+      window.clearTimeout(minTimer);
+      window.clearTimeout(maxTimer);
+    };
+  }, []);
+
+  const splashVisible = !(buildingsReady && minTimeElapsed);
+
+  useEffect(() => {
+    if (!splashVisible) {
+      frameRef.current?.focus();
+    }
+  }, [splashVisible]);
+
+  // Messages du monde : prêt, progression des bâtiments, entrée dans la zone d'une quête, clic sur « Quête à proximité »
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== window.location.origin || e.source !== frameRef.current?.contentWindow) return;
-      const m = e.data as { type?: string; id?: string };
+      const m = e.data as { type?: string; id?: string; loaded?: number; total?: number };
       if (!m || typeof m.type !== "string") return;
       if (m.type === "odyssee:ready") {
         setReady(true);
         sendQuests();
-        frameRef.current?.focus();
+      } else if (m.type === "odyssee:progress") {
+        if (typeof m.loaded === "number" && typeof m.total === "number" && m.total > 0) {
+          setChunkProgress({ loaded: m.loaded, total: m.total });
+        }
+      } else if (m.type === "odyssee:worldReady") {
+        setBuildingsReady(true);
       } else if (m.type === "odyssee:resume") {
         onResumeRef.current?.();
       } else if (m.type === "odyssee:enter" || m.type === "odyssee:select") {
@@ -110,6 +146,45 @@ export function Lille3DWorld({
     if (ready && deuleTransformed) send({ type: "odyssee:consequence", id: DEULE_ID, option: "A" });
   }, [ready, deuleTransformed, send]);
 
+  // Touche M (AZERTY/QWERTY) quand le focus est dans la fenêtre parente (hors iframe)
+  useEffect(() => {
+    if (!ready) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        target?.isContentEditable ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey
+      ) {
+        return;
+      }
+      if (e.key.toLowerCase() === "m") {
+        e.preventDefault();
+        send({ type: "odyssee:toggleMap" });
+        frameRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [ready, send]);
+
+  const progress = buildingsReady
+    ? 100
+    : ready
+      ? Math.min(94, 38 + Math.round((chunkProgress.loaded / Math.max(1, chunkProgress.total)) * 56))
+      : 30;
+
+  const statusText = buildingsReady
+    ? "Bienvenue à Lille…"
+    : ready
+      ? "Chargement des bâtiments de Lille…"
+      : "Chargement de Lille 3D…";
+
   return (
     <div className="absolute inset-0 bg-[#011412]">
       <iframe
@@ -118,13 +193,12 @@ export function Lille3DWorld({
         title="Lille en 3D"
         className="absolute inset-0 h-full w-full border-0"
         allow="fullscreen; xr-spatial-tracking"
-        onLoad={() => frameRef.current?.focus()}
       />
-      {!ready && (
-        <div className="pointer-events-none absolute inset-0 z-20">
-          <OdysseySplashScreen statusText="Chargement de Lille 3D…" progress={60} />
-        </div>
-      )}
+      <OdysseySplashScreen
+        visible={splashVisible}
+        statusText={statusText}
+        progress={progress}
+      />
     </div>
   );
 }
