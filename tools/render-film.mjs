@@ -10,6 +10,8 @@ const base = process.argv[2] || "http://localhost:4173";
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || `--${k}=${d}`).split("=")[1];
 const W = Number(arg("w", 3840)), H = Number(arg("h", 2160)), FPS = Number(arg("fps", 60));
 const only = arg("only", "");
+// --part=k/n : ce processus ne rend qu'une image sur n (décalage k) — pour répartir un plan sur plusieurs Chrome.
+const [PART_K, PART_N] = arg("part", "0/1").split("/").map(Number);
 const SOFTWARE = process.argv.includes("--software");
 const { shots } = JSON.parse(fs.readFileSync(process.env.FILM_SHOTS || new URL("./film-shots.json", import.meta.url)));
 const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
@@ -28,7 +30,7 @@ const b = await chromium.launch({
 for (const shot of shots) {
   if (only && !only.split(",").includes(shot.id)) continue;
   const dir = `captures/film/${shot.id}`;
-  fs.rmSync(dir, { recursive: true, force: true });
+  if (PART_N === 1) fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
   const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
   p.on("pageerror", (e) => console.log("pageerror:", e.message));
@@ -80,7 +82,7 @@ for (const shot of shots) {
   await settle(240000);
 
   const t0 = Date.now();
-  for (let f = 0; f < frames; f++) {
+  for (let f = PART_K; f < frames; f += PART_N) {
     await go(path[f]);
     await p.evaluate((dt) => window.__lille.step(dt), 1 / FPS);
     await settle(30000);
@@ -89,6 +91,7 @@ for (const shot of shots) {
     if (f % 60 === 0) console.log(`${shot.id} [${gpu}] ${f}/${frames} · ${((Date.now() - t0) / 1000 / (f + 1)).toFixed(2)} s/image`);
   }
   await p.close();
+  if (PART_N > 1) continue; // l'encodage se fait une fois toutes les parties finies (ops/upcloud/render-cpu.sh)
   try {
     execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", `${dir}/%05d.png`, "-c:v", "libx264", "-preset", "slow", "-crf", "14", "-pix_fmt", "yuv420p", `captures/film/${shot.id}.mp4`]);
     console.log(`ok captures/film/${shot.id}.mp4`);
