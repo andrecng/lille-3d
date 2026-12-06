@@ -67,7 +67,7 @@ export function QuestFeed() {
         <Radio size={16} aria-hidden="true" /> Le Fil
         {fresh && <span className="size-2 rounded-full bg-[#b0edc4] shadow-[0_0_10px_#b0edc4]" aria-label="Nouvelle publication" />}
       </button>
-      <dialog ref={dialogRef} id={titleId + "-panel"} aria-labelledby={titleId} onClose={() => setOpen(false)} className="board-card fixed top-3 right-3 bottom-3 left-auto m-0 max-h-none w-[min(34rem,calc(100%-1.5rem))] max-w-none overflow-hidden rounded-3xl text-[#ecf7f1] backdrop:bg-[#011412]/60 backdrop:backdrop-blur-sm">
+      <dialog ref={dialogRef} id={titleId + "-panel"} aria-labelledby={titleId} onClose={() => setOpen(false)} className="board-card fixed top-3 right-3 bottom-3 left-auto m-0 h-[calc(100dvh-1.5rem)] max-h-none w-[min(34rem,calc(100%-1.5rem))] max-w-none overflow-hidden rounded-3xl text-[#ecf7f1] backdrop:bg-[#011412]/60 backdrop:backdrop-blur-sm">
         <div className="flex h-full flex-col">
           <header className="flex items-start justify-between gap-3 border-b border-[#315158] p-5">
             <div>

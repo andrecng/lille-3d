@@ -155,3 +155,20 @@ body.embed .minimap-foot kbd {
 .ody-nearby span { font: 600 10px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.05em; text-transform: uppercase; color: #b0edc4; }
 .ody-nearby b { font-size: 12px; line-height: 1.25; color: #ecf7f1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .ody-nearby i { font-style: normal; font-size: 11px; color: #adc5bf; }
+
+/* Commandes, à gauche, comme dans l'appli */
+.embed-help { display: none; }
+body.embed .embed-help {
+  display: flex; flex-direction: column; gap: 7px; position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
+  padding: 12px; border-radius: 14px; border: 1px solid rgba(236, 247, 241, 0.12); background: rgba(1, 20, 18, 0.62);
+  backdrop-filter: blur(14px); font: 500 12px "Inter", system-ui, sans-serif; color: #d6e7e1; pointer-events: none;
+}
+body.embed .embed-help-title { font: 600 10px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.2em; text-transform: uppercase; color: #b0edc4; margin-bottom: 2px; }
+body.embed .embed-help > div:not(.embed-help-title) { display: flex; align-items: center; gap: 8px; }
+body.embed .embed-help span { display: inline-flex; gap: 3px; min-width: 0; }
+body.embed .embed-help kbd {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px;
+  border-radius: 5px; border: 1px solid rgba(176, 237, 196, 0.3); background: rgba(176, 237, 196, 0.08);
+  font: 600 10px ui-monospace, SFMono-Regular, Menlo, monospace; color: #ecf7f1;
+}
+@media (max-height: 560px) { body.embed .embed-help { display: none; } }

@@ -48,7 +48,12 @@ function buildingVolume(tags, id, area) {
   const height = num(tags.height);
   const levels = num(tags["building:levels"]);
   const minLevel = num(tags["building:min_level"]);
-  const minH = Number.isFinite(num(tags.min_height)) ? num(tags.min_height) : Number.isFinite(minLevel) ? minLevel * LEVEL : 0;
+  const type0 = tags.building || tags["building:part"];
+  // OSM often keeps only the upper part of a building (a passage, an arcade, a part whose lower storeys are
+  // drawn elsewhere). Without the missing part the volume floats in the air, so every volume starts at the
+  // ground — except canopies and roofs on pillars, which are meant to float.
+  const rawMinH = Number.isFinite(num(tags.min_height)) ? num(tags.min_height) : Number.isFinite(minLevel) ? minLevel * LEVEL : 0;
+  const minH = type0 === "roof" || type0 === "canopy" || type0 === "carport" ? rawMinH : 0;
   const roofLevels = num(tags["roof:levels"]);
   const roofHeight = num(tags["roof:height"]);
   const type = tags.building || tags["building:part"];
