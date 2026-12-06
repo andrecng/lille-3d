@@ -394,6 +394,7 @@ const REQUIRED_LEVEL_OVERRIDE: Record<string, number> = {
 export function requiredLevelFor(q: Quest): number {
   const fixed = REQUIRED_LEVEL_OVERRIDE[q.id];
   if (fixed) return fixed;
+  if (q.planet === "moon") return 5;
   const h = hashStr(q.id);
   switch (q.scale) {
     case "QUARTIER":
