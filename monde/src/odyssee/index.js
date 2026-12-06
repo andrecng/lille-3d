@@ -29,50 +29,146 @@ export function initOdyssee({ scene, player, teleportToXZ, onFlightChange, onTog
   let highlightId = null;
   let nearbyId = null;
 
-  // --- Cap sur Mars : la caméra quitte Lille par le haut, traverse le ciel, et l'appli prend le relais
-  //     sur la vue de Mars (mars.html). Durée et courbe fixes pour un départ toujours identique.
-  const ASCENT = 4.6;
+  // --- Cap sur Mars : montée lente au-dessus de Lille (en regardant la carte), puis traversée de
+  //     l'espace avec la planète Mars qui grossit à l'approche avant de se poser sur la base martienne.
+  const ASCENT = 8.2;
   let ascent = null;
   const space = document.createElement("div");
   space.id = "ody-space";
-  space.innerHTML = `<canvas></canvas><div class="ody-space-text"><span>Mission en cours</span>Cap sur Mars…</div>`;
+  space.innerHTML = `<canvas></canvas><div class="ody-space-text"><span id="ody-space-sub">Décollage de Lille</span><b id="ody-space-title" style="font-weight:700">Cap sur Mars…</b></div>`;
   document.body.appendChild(space);
-  {
-    const c = space.querySelector("canvas");
-    c.width = 1600;
-    c.height = 1000;
-    const g = c.getContext("2d");
-    for (let i = 0; i < 900; i++) {
-      const r = Math.random() < 0.94 ? Math.random() * 1.1 + 0.3 : Math.random() * 1.8 + 1;
-      g.fillStyle = `rgba(255,255,255,${0.35 + Math.random() * 0.65})`;
-      g.beginPath();
-      g.arc(Math.random() * c.width, Math.random() * c.height, r, 0, Math.PI * 2);
-      g.fill();
+  const spaceCanvas = space.querySelector("canvas");
+  spaceCanvas.width = 1600;
+  spaceCanvas.height = 1000;
+  const spaceCtx = spaceCanvas.getContext("2d");
+  const spaceSub = space.querySelector("#ody-space-sub");
+  const spaceTitle = space.querySelector("#ody-space-title");
+  const spaceStars = Array.from({ length: 750 }, () => ({
+    x: Math.random() * 1600,
+    y: Math.random() * 1000,
+    r: Math.random() < 0.93 ? Math.random() * 1.15 + 0.35 : Math.random() * 1.9 + 1.0,
+    a: 0.35 + Math.random() * 0.65,
+  }));
+  function drawSpaceMars(progress) {
+    const w = spaceCanvas.width;
+    const h = spaceCanvas.height;
+    spaceCtx.fillStyle = "#04060d";
+    spaceCtx.fillRect(0, 0, w, h);
+    // Étoiles avec léger effet de déplacement vers l'avant
+    for (const st of spaceStars) {
+      const dx = (st.x - w / 2) * (1 + progress * 0.14) + w / 2;
+      const dy = (st.y - h / 2) * (1 + progress * 0.14) + h / 2;
+      spaceCtx.fillStyle = `rgba(255,255,255,${st.a})`;
+      spaceCtx.beginPath();
+      spaceCtx.arc(dx, dy, st.r, 0, Math.PI * 2);
+      spaceCtx.fill();
+    }
+    // Planète Mars qui apparaît et grossit à l'approche
+    if (progress > 0.02) {
+      const cx = w * 0.5;
+      const cy = h * 0.48;
+      const radius = 26 + Math.pow(progress, 1.85) * 440;
+
+      // Halo atmosphérique rosé / rouille
+      const halo = spaceCtx.createRadialGradient(cx, cy, radius * 0.85, cx, cy, radius * 1.48);
+      halo.addColorStop(0, "rgba(232, 122, 78, 0.38)");
+      halo.addColorStop(0.55, "rgba(196, 86, 52, 0.14)");
+      halo.addColorStop(1, "rgba(4, 6, 13, 0)");
+      spaceCtx.fillStyle = halo;
+      spaceCtx.beginPath();
+      spaceCtx.arc(cx, cy, radius * 1.48, 0, Math.PI * 2);
+      spaceCtx.fill();
+
+      // Disque de Mars avec éclairage solaire réaliste
+      spaceCtx.save();
+      spaceCtx.beginPath();
+      spaceCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+      spaceCtx.clip();
+
+      const body = spaceCtx.createRadialGradient(
+        cx - radius * 0.32,
+        cy - radius * 0.28,
+        radius * 0.08,
+        cx,
+        cy,
+        radius * 1.1
+      );
+      body.addColorStop(0, "#f2a472");
+      body.addColorStop(0.42, "#d1683c");
+      body.addColorStop(0.78, "#8c3720");
+      body.addColorStop(1, "#2a0e09");
+      spaceCtx.fillStyle = body;
+      spaceCtx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+
+      // Reliefs sombres (Syrtis Major / cratères)
+      spaceCtx.fillStyle = "rgba(68, 22, 12, 0.28)";
+      spaceCtx.beginPath();
+      spaceCtx.ellipse(cx - radius * 0.14, cy + radius * 0.08, radius * 0.42, radius * 0.22, -0.35, 0, Math.PI * 2);
+      spaceCtx.fill();
+      spaceCtx.beginPath();
+      spaceCtx.ellipse(cx + radius * 0.28, cy - radius * 0.12, radius * 0.26, radius * 0.15, 0.4, 0, Math.PI * 2);
+      spaceCtx.fill();
+
+      // Calotte polaire nord
+      spaceCtx.fillStyle = "rgba(248, 232, 220, 0.42)";
+      spaceCtx.beginPath();
+      spaceCtx.ellipse(cx - radius * 0.06, cy - radius * 0.9, radius * 0.34, radius * 0.14, -0.1, 0, Math.PI * 2);
+      spaceCtx.fill();
+
+      spaceCtx.restore();
     }
   }
+  drawSpaceMars(0);
+
   function startAscent(camera) {
     if (ascent || flight.active) return;
     backToWorld();
     const dir = new THREE.Vector3();
     camera.getWorldDirection(dir);
     ascent = { t: 0, p0: camera.position.clone(), dir, sent: false };
+    drawSpaceMars(0);
     onFlightChange?.(true);
   }
   function updateAscent(dt, camera) {
     ascent.t += dt;
     const u = Math.min(1, ascent.t / ASCENT);
-    const rise = Math.pow(u, 2.3);
-    camera.position.set(ascent.p0.x + ascent.dir.x * 60 * u, ascent.p0.y + 2200 * rise, ascent.p0.z + ascent.dir.z * 60 * u);
-    // le regard bascule doucement vers le ciel
-    const pitch = THREE.MathUtils.lerp(0.05, 1.25, THREE.MathUtils.smoothstep(u, 0.15, 0.95));
+    // Montée progressive : on reste assez bas au début pour profiter de la vue sur Lille,
+    // puis accélération vers l'orbite
+    const rise = Math.pow(u, 2.55);
+    const alt = ascent.p0.y + 1850 * rise;
+    const drift = 95 * Math.sin(u * Math.PI * 0.5);
+    camera.position.set(
+      ascent.p0.x - ascent.dir.x * drift * 0.45,
+      alt,
+      ascent.p0.z - ascent.dir.z * drift * 0.45
+    );
+    // Phase 1 (0 -> 0.58) : la caméra plonge son regard sur Lille pour bien voir toute la carte
+    // Phase 2 (0.58 -> 0.92) : le regard se redresse doucement vers l'espace
+    const lookDown = THREE.MathUtils.lerp(-0.18, -0.78, THREE.MathUtils.smoothstep(u, 0.04, 0.52));
+    const lookUp = THREE.MathUtils.lerp(lookDown, 0.45, THREE.MathUtils.smoothstep(u, 0.58, 0.94));
     const flat = Math.hypot(ascent.dir.x, ascent.dir.z) || 1;
     camera.lookAt(
-      camera.position.x + (ascent.dir.x / flat) * Math.cos(pitch) * 100,
-      camera.position.y + Math.sin(pitch) * 100,
-      camera.position.z + (ascent.dir.z / flat) * Math.cos(pitch) * 100
+      camera.position.x + (ascent.dir.x / flat) * Math.cos(lookUp) * 120,
+      camera.position.y + Math.sin(lookUp) * 120,
+      camera.position.z + (ascent.dir.z / flat) * Math.cos(lookUp) * 120
     );
-    space.style.opacity = String(THREE.MathUtils.smoothstep(u, 0.45, 0.92));
-    space.classList.toggle("text", u > 0.55);
+
+    const spaceAlpha = THREE.MathUtils.smoothstep(u, 0.52, 0.84);
+    space.style.opacity = String(spaceAlpha);
+    if (spaceAlpha > 0.01) {
+      const marsApproach = THREE.MathUtils.clamp((u - 0.54) / 0.46, 0, 1);
+      drawSpaceMars(marsApproach);
+    }
+    space.classList.toggle("text", u > 0.56);
+    if (spaceSub && spaceTitle) {
+      if (u < 0.72) {
+        spaceSub.textContent = "Quitter la Terre · Lille";
+        spaceTitle.textContent = "Cap sur Mars…";
+      } else {
+        spaceSub.textContent = "Orbite martienne · Cratère Jezero";
+        spaceTitle.textContent = "Descente vers la base Odyssée…";
+      }
+    }
     if (u >= 1 && !ascent.sent) {
       ascent.sent = true;
       post({ type: "odyssee:mars" });
