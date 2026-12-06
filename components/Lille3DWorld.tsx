@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MapFocusTarget, Quest } from "@/lib/types";
+import { useOdyssey } from "@/lib/odyssey-store";
 import { OdysseySplashScreen } from "@/components/OdysseySplashScreen";
 
 /**
@@ -36,6 +37,7 @@ export function Lille3DWorld({
   onSelectQuest,
   onResumeMission,
 }: Lille3DWorldProps) {
+  const { currentUser } = useOdyssey();
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const [ready, setReady] = useState(false);
   const [buildingsReady, setBuildingsReady] = useState(false);
@@ -140,6 +142,13 @@ export function Lille3DWorld({
       lng: focusTarget.coordinates.lng,
     });
   }, [ready, focusTarget, send]);
+
+  // Adapter l'avatar 3D au personnage actif (Maëlle, Samira, Léo, Noah…)
+  useEffect(() => {
+    if (ready) {
+      send({ type: "odyssee:player", slug: currentUser.studentSlug ?? "maelle" });
+    }
+  }, [ready, currentUser.studentSlug, send]);
 
   // La décision du Conseil sur la Deûle se voit dans la ville
   useEffect(() => {

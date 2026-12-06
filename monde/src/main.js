@@ -18,7 +18,7 @@ import { createNoiseTextures } from "./lib/noise-textures.js";
 import { LILLE_KEYS, TIME_STOPS, createLillePost } from "./look.js";
 import { pickQuality, createDynamicResolution } from "./quality.js";
 import { createTouchControls } from "./touch.js";
-import { createCarMesh, createCharacterMesh } from "./entities.js";
+import { CHARACTER_PRESETS, createCarMesh, createCharacterMesh, createPedestrianCrowd } from "./entities.js";
 import { resolveBuildingCollisions, resolveCameraWallCollision } from "./collision.js";
 import { drawMapCanvas, findNearestStreetName } from "./minimap.js";
 import { TrafficManager } from "./traffic.js";
@@ -82,8 +82,23 @@ scene.add(ground);
 let timeStop = TIME_STOPS.reduce((best, s, i) => (Math.abs(s.t - startT) < Math.abs(TIME_STOPS[best].t - startT) ? i : best), 0);
 
 // --- Entities & AI Traffic ---
-const character = createCharacterMesh();
+let character = createCharacterMesh(CHARACTER_PRESETS.maelle);
 scene.add(character.root);
+
+function setPlayerAvatar(slug) {
+  const preset = CHARACTER_PRESETS[slug] || CHARACTER_PRESETS.maelle;
+  const wasVisible = character.root.visible;
+  const prevPos = character.root.position.clone();
+  const prevRotY = character.root.rotation.y;
+  scene.remove(character.root);
+  character = createCharacterMesh(preset);
+  character.root.visible = wasVisible;
+  character.root.position.copy(prevPos);
+  character.root.rotation.y = prevRotY;
+  scene.add(character.root);
+}
+
+const crowd = createPedestrianCrowd(scene, 16);
 
 const car = createCarMesh();
 scene.add(car.root);
@@ -528,6 +543,7 @@ const ody = initOdyssee({
   teleportToXZ,
   onFlightChange: (on) => document.body.classList.toggle("flying", on),
   onToggleMap: () => setMapModal(!mapModalOpen),
+  onPlayerPreset: setPlayerAvatar,
 });
 const perf = createPerfMonitor({ renderer, enabled: urlParams.get("perf") === "1" });
 window.__lille.ody = ody;
@@ -570,6 +586,7 @@ function tick(now) {
 
   // Update AI Traffic
   if (!ODYSSEE) traffic.update(dt, loadedChunks, player.x, player.z);
+  crowd.update(dt, player, loadedChunks, resolveBuildingCollisions);
 
   if (ody.flying) {
     // The cinematic flight drives the camera (below); no walking meanwhile.
