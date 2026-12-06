@@ -138,7 +138,8 @@ Questions probables du jury et réponses courtes : *« Les élèves apprennent-i
 - [ ] `setup.sh` passé sans erreur :
 - [ ] Démo via neko : FPS / p95 / ressenti :
 - [ ] Plans du film rendus (liens) :
-- [ ] `public/osm/` commité :
+- [x] Ville hors ligne : faite automatiquement à chaque build Vercel (`prebuild`), 72 zones vérifiées en ligne (`/osm/index.json`). Plus besoin de commit `public/osm/`.
+- Colab (6 déc., 1 h) : bake OK. Mais Chrome n'accède pas au GPU T4 de Colab (pas de pilote graphique dans le conteneur) → rendu logiciel, ~2 min pour la 1re image : trop lent pour 6 plans. **À faire : rendre les plans sur le Mac d'André (vrai GPU)** : `npm run build && npx vite preview --port 4173 &` puis `node tools/render-film.mjs http://localhost:4173 --fps=30` (compter ~30-60 min).
 - [ ] `odyssee` fusionné dans `main` :
 - [ ] `npm run bench` sur le PC de démo :
 - Problèmes rencontrés :
